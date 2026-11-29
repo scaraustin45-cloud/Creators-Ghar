@@ -1,223 +1,303 @@
-import { useState } from "react";
-import "./App.css";
+import { useState } from 'react';
+import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
+import { CreatorModal, JoinModal } from './components/Modals';
 
-const categories = [
-  ["🎬", "Video Editors", "Find creative editors"],
-  ["📸", "Photographers", "Capture every moment"],
-  ["🎥", "Cameramen", "Professional filming"],
-  ["🧑‍🎤", "Models", "Male & female models"],
-  ["🎨", "Graphic Designers", "Creative visual designs"],
-  ["📱", "Social Media", "Grow your brand"],
-  ["🎙️", "Voice Artists", "Professional voices"],
-  ["💻", "Developers", "Build digital products"],
-];
+export default function App() {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('freelancers');
+  const [heroMode, setHeroMode] = useState('freelancer');
+  const [selectedCreator, setSelectedCreator] = useState(null);
+  const [joinModalRole, setJoinModalRole] = useState(null);
+  const [formSubmitted, setFormSubmitted] = useState(false);
 
-const freelancers = [
-  { name: "Creative Editor", role: "Video Editor", price: "Rs. 2,500", rating: "4.9", emoji: "🎬", color: "purple" },
-  { name: "Lens Studio", role: "Photographer", price: "Rs. 3,000", rating: "4.8", emoji: "📸", color: "orange" },
-  { name: "Model Nepal", role: "Professional Model", price: "Rs. 2,000", rating: "5.0", emoji: "🧑‍🎤", color: "pink" },
-];
+  const filteredCreators = CREATORS.filter((creator) => {
+    const matchesCategory = selectedCategory === 'All' || creator.category === selectedCategory;
+    const q = searchQuery.toLowerCase();
+    const matchesSearch =
+      creator.name.toLowerCase().includes(q) ||
+      creator.role.toLowerCase().includes(q) ||
+      creator.skills.some((s) => s.toLowerCase().includes(q));
+    return matchesCategory && matchesSearch;
+  });
 
-const projects = [
-  { title: "Need a YouTube video editor", type: "Video Editing", budget: "Rs. 5,000", location: "Remote" },
-  { title: "Looking for a professional cameraman", type: "Videography", budget: "Rs. 3,500", location: "Pokhara" },
-  { title: "Need male and female models", type: "Modeling", budget: "Rs. 4,000", location: "Kathmandu" },
-];
-
-function App() {
-  const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [saved, setSaved] = useState([]);
-  
-  const filteredCategories = categories.filter(([icon, name, description]) =>
-    name.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const filteredProjects = projects.filter((project) =>
-    (activeCategory === "All" ||
-      project.type.toLowerCase().includes(activeCategory.toLowerCase()) ||
-      project.title.toLowerCase().includes(activeCategory.toLowerCase())) &&
-    (project.title + project.type + project.location)
-      .toLowerCase().includes(search.toLowerCase())
-  );
+  const openJoin = (role) => {
+    setFormSubmitted(false);
+    setJoinModalRole(role);
+  };
 
   return (
-    <div className="app">
-      <header className="navbar">
-        <a className="brand" href="#">
-          <span className="brand-icon">C</span>
-          <span>Creators<span className="brand-accent">Ghar</span></span>
-        </a>
+    <div className="min-h-screen bg-white text-slate-900 selection:bg-orange-500 selection:text-white">
+      <div
+        className="pointer-events-none fixed inset-0 opacity-45"
+        style={{ backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '24px 24px' }}
+      />
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -top-40 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-orange-400/20 via-amber-300/20 to-orange-500/20 blur-3xl" />
+      </div>
 
-        <nav className="nav-links">
-          <a href="#categories">Explore</a>
-          <a href="#freelancers">Find Talent</a>
-          <a href="#projects">Find Work</a>
-          <a href="#how">How it works</a>
-        </nav>
+      {/* Navbar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <a href="#" className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 via-orange-600 to-amber-500 text-base font-black text-white shadow-lg shadow-orange-500/25">
+              CG
+            </span>
+            <div className="leading-none">
+              <span className="text-xl font-extrabold tracking-tight text-slate-900">
+                Creators <span className="text-orange-500">Ghar</span>
+              </span>
+              <span className="block text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                Nepal Creator Hub
+              </span>
+            </div>
+          </a>
 
-        <div className="nav-actions">
-          <button className="login-btn" onClick={() => alert("Login feature coming soon!")}>Log in</button>
-          <button className="primary-btn" onClick={() => alert("Account registration coming soon!")}>Join Creators Ghar ↗</button>
+          <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-600 lg:flex">
+            <a href="#marketplace" className="hover:text-orange-500">Marketplace</a>
+            <a href="#how-it-works" className="hover:text-orange-500">How It Works</a>
+            <a href="#categories" className="hover:text-orange-500">Categories</a>
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button onClick={() => openJoin('Login')} className="hidden rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 sm:inline-block">
+              Log In
+            </button>
+            <button onClick={() => openJoin('Freelancer')} className="rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-500/25 hover:bg-orange-600 sm:text-sm">
+              Join as Freelancer
+            </button>
+            <button onClick={() => openJoin('Creator')} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-xs hover:border-orange-400 hover:text-orange-600 sm:text-sm">
+              Join as Creator
+            </button>
+          </div>
         </div>
       </header>
 
-      <main>
-        <section className="hero">
-          <div className="hero-content">
-            <div className="eyebrow"><span></span> NEPAL'S CREATIVE MARKETPLACE</div>
-            <h1>Where Nepal's<br />creativity <span>finds opportunity.</span></h1>
-            <p>Connect with talented creators, discover exciting projects, and turn your skills into opportunities.</p>
+      {/* Hero */}
+      <section className="relative mx-auto max-w-7xl px-4 pt-12 pb-16 text-center sm:px-6 sm:pt-16">
+        <div className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/90 p-1 shadow-xs backdrop-blur">
+          <button
+            onClick={() => setHeroMode('freelancer')}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${heroMode === 'freelancer' ? 'bg-orange-500 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+          >
+            For Freelancers
+          </button>
+          <button
+            onClick={() => setHeroMode('creator')}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${heroMode === 'creator' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}
+          >
+            For Creators
+          </button>
+        </div>
 
-            <div className="search-box">
-              <span>⌕</span>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="What service are you looking for?"
-              />
-              <button onClick={() => document.getElementById("categories").scrollIntoView({ behavior: "smooth" })}>Search ↗</button>
-            </div>
+        <h1 className="mx-auto mt-6 max-w-4xl text-4xl leading-[1.08] font-black tracking-tight text-slate-900 sm:text-6xl lg:text-7xl">
+          Get Hired By Top Nepali{' '}
+          <span className="bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 bg-clip-text text-transparent">
+            Creators
+          </span>{' '}
+          &amp; Digital Talent
+        </h1>
 
-            <div className="hero-tags">
-              <span>Popular:</span>
-              <a href="#categories">Video Editing</a>
-              <a href="#categories">Photography</a>
-              <a href="#categories">Models</a>
-            </div>
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+          {heroMode === 'freelancer'
+            ? 'Turn your video editing, thumbnail design, coding, or scriptwriting skills into steady NPR income with Nepal’s fastest-growing creators.'
+            : 'Build your dream production team—find reliable Nepali editors, designers, developers, and writers ready to elevate your channel.'}
+        </p>
+
+        <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row">
+          <button onClick={() => openJoin('Freelancer')} className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-8 py-4 text-base font-extrabold text-white shadow-xl shadow-orange-500/25 transition hover:-translate-y-0.5 hover:from-orange-600 hover:to-amber-600 sm:w-auto">
+            Join as Freelancer
+          </button>
+          <button onClick={() => openJoin('Creator')} className="w-full rounded-2xl border-2 border-slate-900 bg-white px-8 py-4 text-base font-extrabold text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-500 hover:text-orange-600 sm:w-auto">
+            Join as Creator
+          </button>
+        </div>
+
+        {/* Search */}
+        <div className="mx-auto mt-10 max-w-2xl">
+          <div className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl shadow-slate-200/70 backdrop-blur sm:flex-row">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search skills: 'YouTube Editor', 'Thumbnail', 'React', 'Script'..."
+              className="w-full rounded-xl bg-transparent px-4 py-3 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none"
+            />
+            <a href="#marketplace" className="rounded-xl bg-slate-900 px-7 py-3 text-sm font-bold text-white transition hover:bg-orange-500">
+              Search
+            </a>
           </div>
-
-          <div className="hero-art">
-            <div className="art-circle circle-one"></div>
-            <div className="art-circle circle-two"></div>
-            <div className="floating-card top-card">✦ Creative opportunities</div>
-            <div className="art-main">
-              <div className="art-symbol">C<span>G</span></div>
-              <div className="art-caption">CREATE. CONNECT. GROW.</div>
-            </div>
-            <div className="floating-card bottom-card">🚀 Your next opportunity awaits</div>
-          </div>
-        </section>
-
-        <section className="stats">
-          <div><strong>One platform</strong><span>For every creator</span></div>
-          <div><strong>Real opportunities</strong><span>Find projects and clients</span></div>
-          <div><strong>Made for Nepal</strong><span>Built for creative talent</span></div>
-        </section>
-
-        <section className="section" id="categories">
-          <div className="section-heading">
-            <div>
-              <span className="section-label">EXPLORE OPPORTUNITIES</span>
-              <h2>Find your creative space.</h2>
-              <p>Whatever your talent, there's a place for you here.</p>
-            </div>
-            <a href="#projects" className="text-link">Explore all →</a>
-          </div>
-
-          <div className="category-grid">
-            {filteredCategories.map(([icon, name, description]) => (
-              <button className="category-card" key={name} onClick={() => {
-                setActiveCategory(name);
-                document.getElementById("projects").scrollIntoView({ behavior: "smooth" });
-              }}>
-                <span className="category-icon">{icon}</span>
-                <strong>{name}</strong>
-                <span>{description}</span>
-                <span className="card-arrow">↗</span>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
+            <span className="font-medium">Trending:</span>
+            {['Premiere Pro', 'YouTube Thumbnails', 'Shorts/Reels', 'eSewa / Khalti API'].map((tag) => (
+              <button
+                key={tag}
+                onClick={() => setSearchQuery(tag)}
+                className="rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-600 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600"
+              >
+                {tag}
               </button>
             ))}
           </div>
-          {filteredCategories.length === 0 && <p>No matching categories found.</p>}
-        </section>
+        </div>
 
-        <section className="section talent-section" id="freelancers">
-          <div className="section-heading">
-            <div>
-              <span className="section-label">DISCOVER TALENT</span>
-              <h2>Meet creative professionals.</h2>
-              <p>Discover people who can bring your ideas to life.</p>
+        {/* Stats */}
+        <div className="mx-auto mt-14 grid max-w-5xl grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            { val: '500+', label: 'Verified Nepali Talent', orange: true },
+            { val: '120+', label: 'Active Creators & Brands', orange: false },
+            { val: '0% Fee', label: 'Direct NPR Payouts', orange: true },
+            { val: '7 Provinces', label: 'Remote & Local Collab', orange: false },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 text-left shadow-xs backdrop-blur">
+              <p className={`text-2xl font-black sm:text-3xl ${stat.orange ? 'text-orange-500' : 'text-slate-900'}`}>{stat.val}</p>
+              <p className="mt-1 text-xs font-semibold text-slate-600">{stat.label}</p>
             </div>
-            <a href="#projects" className="text-link">View all →</a>
-          </div>
+          ))}
+        </div>
+      </section>
 
-          <div className="talent-grid">
-            {freelancers.map((person, index) => (
-              <article className="talent-card" key={person.name}>
-                <div className={`talent-avatar ${person.color}`}>
-                  {person.emoji}
-                  <span className="online-dot"></span>
-                </div>
-                <div className="talent-info">
-                  <span className="verified">✓ VERIFIED-STYLE DEMO PROFILE</span>
-                  <h3>{person.name}</h3>
-                  <p>{person.role}</p>
-                  <div className="talent-bottom">
-                    <span>⭐ {person.rating}</span>
-                    <strong>{person.price}<small> / project</small></strong>
-                  </div>
-                  <button className="outline-btn" onClick={() => alert("Freelancer profiles will be available after registration is built.")}>View profile ↗</button>
-                </div>
+      {/* Marketplace */}
+      <section id="marketplace" className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <div className="flex flex-col items-start justify-between gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end">
+          <div>
+            <span className="text-xs font-extrabold tracking-wider text-orange-500 uppercase">Live Directory</span>
+            <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-4xl">Explore Creators Ghar</h2>
+          </div>
+          <div className="inline-flex rounded-2xl border border-slate-200 bg-slate-100/90 p-1.5">
+            <button
+              onClick={() => setActiveTab('freelancers')}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${activeTab === 'freelancers' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+            >
+              Freelancers ({filteredCreators.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('gigs')}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${activeTab === 'gigs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+            >
+              Creator Gigs ({LIVE_GIGS.length})
+            </button>
+          </div>
+        </div>
+
+        {activeTab === 'freelancers' ? (
+          <>
+            <div id="categories" className="mt-6 flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => (
                 <button
-                  className="save-btn"
-                  onClick={() => setSaved((old) => old.includes(index) ? old.filter(x => x !== index) : [...old, index])}
-                  aria-label="Save freelancer"
-                >{saved.includes(index) ? "♥" : "♡"}</button>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="section projects-section" id="projects">
-          <div className="section-heading">
-            <div>
-              <span className="section-label">FRESH OPPORTUNITIES</span>
-              <h2>Projects waiting for you.</h2>
-              <p>Find work, connect with clients and grow your career.</p>
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`rounded-full px-4 py-2 text-xs font-bold transition ${selectedCategory === cat ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' : 'border border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-orange-600'}`}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
-            <button className="primary-btn" onClick={() => alert("Project posting will be built in the next stage.")}>Post a project +</button>
-          </div>
 
-          <div className="filter-row">
-            {["All", "Video", "Videography", "Modeling"].map(item => (
-              <button key={item} className={activeCategory === item ? "filter active" : "filter"} onClick={() => setActiveCategory(item)}>{item}</button>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {filteredCreators.map((c) => (
+                <div key={c.id} className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:border-orange-400 hover:shadow-xl hover:shadow-orange-500/10">
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br font-bold text-white shadow-md ${c.avatarColor}`}>
+                        {c.name.split(' ').map((n) => n[0]).join('')}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-slate-900 group-hover:text-orange-600">{c.name}</h3>
+                        <p className="text-xs text-slate-500">{c.location}, Nepal</p>
+                      </div>
+                    </div>
+                    <div className="mt-3.5 flex items-center justify-between text-[11px]">
+                      <span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-bold text-orange-600">{c.badge}</span>
+                      <span className="font-medium text-slate-400">Reply {c.responseTime}</span>
+                    </div>
+                    <p className="mt-3 text-sm font-bold text-slate-800">{c.role}</p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {c.skills.map((skill) => (
+                        <span key={skill} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{skill}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-6 border-t border-slate-100 pt-4">
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span><span className="text-orange-500">★</span> <strong className="text-slate-900">{c.rating}</strong> ({c.reviews})</span>
+                      <span className="text-sm font-black text-slate-900">{c.rate}</span>
+                    </div>
+                    <button onClick={() => setSelectedCreator(c)} className="mt-3.5 w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white transition group-hover:bg-orange-500">
+                      View Profile
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="mt-8 grid gap-5 md:grid-cols-3">
+            {LIVE_GIGS.map((gig) => (
+              <div key={gig.id} className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-xs hover:border-orange-400">
+                <div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="rounded-full bg-orange-50 px-3 py-1 font-bold text-orange-600">{gig.tag}</span>
+                    <span className="text-slate-400">{gig.posted}</span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-extrabold text-slate-900">{gig.title}</h3>
+                  <p className="mt-2 text-xs font-medium text-slate-500">Posted by {gig.creator}</p>
+                </div>
+                <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+                  <span className="text-sm font-black text-orange-600">{gig.budget}</span>
+                  <button onClick={() => openJoin('Freelancer')} className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600">
+                    Apply Now
+                  </button>
+                </div>
+              </div>
             ))}
           </div>
+        )}
+      </section>
 
-          <div className="project-list">
-            {filteredProjects.map(project => (
-              <article className="project-card" key={project.title}>
-                <div className="project-icon">✧</div>
-                <div className="project-details">
-                  <h3>{project.title}</h3>
-                  <p>{project.type} · {project.location}</p>
-                </div>
-                <div className="project-budget">
-                  <span>Budget</span>
-                  <strong>{project.budget}</strong>
-                </div>
-                <button className="outline-btn" onClick={() => alert("Project applications will be available in the next stage.")}>View project ↗</button>
-              </article>
+      {/* How It Works */}
+      <section id="how-it-works" className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
+        <div className="rounded-3xl bg-slate-900 p-8 text-white shadow-2xl sm:p-12">
+          <span className="text-xs font-extrabold tracking-wider text-orange-400 uppercase">Simple Workflow</span>
+          <h2 className="mt-2 text-2xl font-black sm:text-4xl">How <span className="text-orange-400">Creators Ghar</span> Works</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {[
+              { step: '01', title: 'Choose Freelancer or Creator', desc: 'Create your profile to get hired for editing, design, dev, or writing—or join as a creator to post gigs.' },
+              { step: '02', title: 'Discover & Match Fast', desc: 'Filter by category, skills, and NPR budget to connect directly with trusted talent across Nepal.' },
+              { step: '03', title: 'Get Paid in NPR', desc: 'Work in clear milestones and settle payments locally via eSewa, Khalti, Fonepay, or bank transfer.' },
+            ].map((item) => (
+              <div key={item.step} className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-sm font-black text-white">{item.step}</span>
+                <h3 className="mt-4 text-lg font-bold">{item.title}</h3>
+                <p className="mt-2 text-sm text-slate-400">{item.desc}</p>
+              </div>
             ))}
-            {filteredProjects.length === 0 && <p className="empty-state">No matching demo projects found. Try another search or filter.</p>}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="cta" id="how">
-          <span className="section-label">YOUR NEXT CHAPTER STARTS HERE</span>
-          <h2>Your talent deserves<br />a bigger platform.</h2>
-          <p>Join a growing creative community and discover what's possible.</p>
-          <button className="cta-btn" onClick={() => alert("Registration coming soon!")}>Become a Creator ↗</button>
-        </section>
-      </main>
-
-      <footer>
-        <a className="brand" href="#"><span className="brand-icon">C</span><span>Creators<span className="brand-accent">Ghar</span></span></a>
-        <p>Connecting Nepal's creative talent with opportunity.</p>
-        <span>© 2026 Creators Ghar. All rights reserved.</span>
+      <footer className="relative border-t border-slate-200 bg-white py-10 text-center text-xs text-slate-500">
+        <p className="text-sm font-extrabold text-slate-900">Creators <span className="text-orange-500">Ghar</span></p>
+        <p className="mt-1.5">© {new Date().getFullYear()} Creators Ghar • Built for Nepali Creators &amp; Freelancers</p>
       </footer>
+
+      <CreatorModal
+        creator={selectedCreator}
+        onClose={() => setSelectedCreator(null)}
+        onHire={() => {
+          setSelectedCreator(null);
+          openJoin('Creator');
+        }}
+      />
+      <JoinModal
+        role={joinModalRole}
+        submitted={formSubmitted}
+        onClose={() => setJoinModalRole(null)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          setFormSubmitted(true);
+        }}
+      />
     </div>
   );
 }
-
-export default App;
