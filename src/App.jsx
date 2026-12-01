@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
-import { CreatorModal, JoinModal } from './components/Modals';
+import { CreatorModal, HireModal, JoinModal, PostGigModal } from './components/Modals';
+import { supabase } from './lib/supabaseClient';
 
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -8,15 +9,82 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('freelancers');
   const [heroMode, setHeroMode] = useState('freelancer');
   const [selectedCreator, setSelectedCreator] = useState(null);
+  const [hireTarget, setHireTarget] = useState(null);
+  const [postGigOpen, setPostGigOpen] = useState(false);
   const [joinModalRole, setJoinModalRole] = useState(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [dbProfiles, setDbProfiles] = useState([]);
+  const [dbGigs, setDbGigs] = useState([]);
+  const [currentUser, setCurrentUser] = useState(() => {
+    const saved = localStorage.getItem('cg_current_user');
+    return saved ? JSON.parse(saved) : null;
+  });
 
-  const filteredCreators = CREATORS.filter((creator) => {
+  const fetchProfiles = async () => {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('id, created_at, account_type, full_name, primary_role, city')
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      const formatted = data.map((row) => ({
+        id: `db-${row.id}`,
+        name: row.full_name || 'New Member',
+        location: row.city || 'Nepal',
+        badge: `New ${row.account_type || 'Member'}`,
+        responseTime: 'Fast reply',
+        role: row.primary_role || row.account_type || 'Creator',
+        category: row.account_type === 'Creator' ? 'Content Creation' : 'Video & Editing',
+        skills: [row.primary_role || 'Nepal Talent', row.city || 'Remote'],
+        rating: '5.0',
+        reviews: 1,
+        rate: 'NPR Negotiable',
+        avatarColor: 'from-orange-500 to-amber-500',
+        isDbProfile: true,
+      }));
+      setDbProfiles(formatted);
+    }
+  };
+
+  const fetchGigs = async () => {
+    const { data, error } = await supabase
+      .from('gigs')
+      .select('id, created_at, title, creator_name, category_tag, budget')
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      const formatted = data.map((row) => ({
+        id: `gig-${row.id}`,
+        title: row.title,
+        creator: row.creator_name,
+        tag: row.category_tag,
+        budget: row.budget,
+        posted: 'Just now',
+      }));
+      setDbGigs(formatted);
+    }
+  };
+
+  useEffect(() => {
+    fetchProfiles();
+    fetchGigs();
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('cg_current_user');
+    setCurrentUser(null);
+  };
+
+  const allCreators = [...dbProfiles, ...CREATORS];
+  const allGigs = [...dbGigs, ...LIVE_GIGS];
+
+  const filteredCreators = allCreators.filter((creator) => {
     const matchesCategory = selectedCategory === 'All' || creator.category === selectedCategory;
     const q = searchQuery.toLowerCase();
     const matchesSearch =
       creator.name.toLowerCase().includes(q) ||
       creator.role.toLowerCase().includes(q) ||
+      creator.location.toLowerCase().includes(q) ||
       creator.skills.some((s) => s.toLowerCase().includes(q));
     return matchesCategory && matchesSearch;
   });
@@ -36,7 +104,6 @@ export default function App() {
         <div className="absolute -top-40 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-orange-400/20 via-amber-300/20 to-orange-500/20 blur-3xl" />
       </div>
 
-      {/* Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <a href="#" className="flex items-center gap-2.5">
@@ -60,20 +127,48 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button onClick={() => openJoin('Login')} className="hidden rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 sm:inline-block">
-              Log In
+            <button
+              onClick={() => setPostGigOpen(true)}
+              className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-orange-500 sm:text-sm"
+            >
+              + Post a Gig
             </button>
-            <button onClick={() => openJoin('Freelancer')} className="rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-500/25 hover:bg-orange-600 sm:text-sm">
-              Join as Freelancer
-            </button>
-            <button onClick={() => openJoin('Creator')} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-xs hover:border-orange-400 hover:text-orange-600 sm:text-sm">
-              Join as Creator
-            </button>
+
+            {currentUser ? (
+              <>
+                <div className="flex items-center gap-2.5 rounded-full border border-orange-200 bg-orange-50/90 py-1.5 pr-3.5 pl-1.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-xs font-black text-white">
+                    {currentUser.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="leading-tight">
+                    <p className="text-xs font-extrabold text-slate-900">{currentUser.name}</p>
+                    <p className="text-[10px] font-bold text-orange-600">{currentUser.role}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-red-300 hover:text-red-600"
+                >
+                  Log Out
+                </button>
+              </>
+            ) : (
+              <>
+                <button onClick={() => openJoin('Login')} className="hidden rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 sm:inline-block">
+                  Log In
+                </button>
+                <button onClick={() => openJoin('Freelancer')} className="rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-orange-500/25 hover:bg-orange-600 sm:text-sm">
+                  Join as Freelancer
+                </button>
+                <button onClick={() => openJoin('Creator')} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-900 shadow-xs hover:border-orange-400 hover:text-orange-600 sm:text-sm">
+                  Join as Creator
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Hero */}
       <section className="relative mx-auto max-w-7xl px-4 pt-12 pb-16 text-center sm:px-6 sm:pt-16">
         <div className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/90 p-1 shadow-xs backdrop-blur">
           <button
@@ -108,12 +203,11 @@ export default function App() {
           <button onClick={() => openJoin('Freelancer')} className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-8 py-4 text-base font-extrabold text-white shadow-xl shadow-orange-500/25 transition hover:-translate-y-0.5 hover:from-orange-600 hover:to-amber-600 sm:w-auto">
             Join as Freelancer
           </button>
-          <button onClick={() => openJoin('Creator')} className="w-full rounded-2xl border-2 border-slate-900 bg-white px-8 py-4 text-base font-extrabold text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-500 hover:text-orange-600 sm:w-auto">
-            Join as Creator
+          <button onClick={() => setPostGigOpen(true)} className="w-full rounded-2xl border-2 border-slate-900 bg-white px-8 py-4 text-base font-extrabold text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-500 hover:text-orange-600 sm:w-auto">
+            Post a Creator Gig
           </button>
         </div>
 
-        {/* Search */}
         <div className="mx-auto mt-10 max-w-2xl">
           <div className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-2xl shadow-slate-200/70 backdrop-blur sm:flex-row">
             <input
@@ -141,7 +235,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Stats */}
         <div className="mx-auto mt-14 grid max-w-5xl grid-cols-2 gap-4 sm:grid-cols-4">
           {[
             { val: '500+', label: 'Verified Nepali Talent', orange: true },
@@ -157,7 +250,6 @@ export default function App() {
         </div>
       </section>
 
-      {/* Marketplace */}
       <section id="marketplace" className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end">
           <div>
@@ -175,7 +267,7 @@ export default function App() {
               onClick={() => setActiveTab('gigs')}
               className={`rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${activeTab === 'gigs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
             >
-              Creator Gigs ({LIVE_GIGS.length})
+              Creator Gigs ({allGigs.length})
             </button>
           </div>
         </div>
@@ -233,7 +325,7 @@ export default function App() {
           </>
         ) : (
           <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {LIVE_GIGS.map((gig) => (
+            {allGigs.map((gig) => (
               <div key={gig.id} className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-xs hover:border-orange-400">
                 <div>
                   <div className="flex items-center justify-between text-xs">
@@ -245,7 +337,14 @@ export default function App() {
                 </div>
                 <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
                   <span className="text-sm font-black text-orange-600">{gig.budget}</span>
-                  <button onClick={() => openJoin('Freelancer')} className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600">
+                  <button
+                    onClick={() =>
+                      setHireTarget({
+                        name: gig.creator,
+                      })
+                    }
+                    className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600"
+                  >
                     Apply Now
                   </button>
                 </div>
@@ -255,7 +354,6 @@ export default function App() {
         )}
       </section>
 
-      {/* How It Works */}
       <section id="how-it-works" className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="rounded-3xl bg-slate-900 p-8 text-white shadow-2xl sm:p-12">
           <span className="text-xs font-extrabold tracking-wider text-orange-400 uppercase">Simple Workflow</span>
@@ -284,9 +382,22 @@ export default function App() {
       <CreatorModal
         creator={selectedCreator}
         onClose={() => setSelectedCreator(null)}
-        onHire={() => {
+        onHire={(creatorToHire) => {
           setSelectedCreator(null);
-          openJoin('Creator');
+          setHireTarget(creatorToHire);
+        }}
+      />
+      <HireModal
+        freelancer={hireTarget}
+        onClose={() => setHireTarget(null)}
+      />
+      <PostGigModal
+        isOpen={postGigOpen}
+        defaultCreatorName={currentUser?.name || ''}
+        onClose={() => setPostGigOpen(false)}
+        onGigPosted={() => {
+          fetchGigs();
+          setActiveTab('gigs');
         }}
       />
       <JoinModal
@@ -295,7 +406,15 @@ export default function App() {
         onClose={() => setJoinModalRole(null)}
         onSubmit={(e) => {
           e.preventDefault();
+          const nameInput = e.target.querySelector('input[type="text"]')?.value || 'Member';
+          const userObj = {
+            name: nameInput,
+            role: joinModalRole === 'Login' ? 'Verified Member' : joinModalRole,
+          };
+          localStorage.setItem('cg_current_user', JSON.stringify(userObj));
+          setCurrentUser(userObj);
           setFormSubmitted(true);
+          fetchProfiles();
         }}
       />
     </div>
