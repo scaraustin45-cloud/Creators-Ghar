@@ -23,7 +23,7 @@ export default function App() {
   const fetchProfiles = async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, created_at, account_type, full_name, primary_role, city')
+      .select('id, created_at, account_type, full_name, primary_role, city, avatar_url, portfolio_urls')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -40,6 +40,8 @@ export default function App() {
         reviews: 1,
         rate: 'NPR Negotiable',
         avatarColor: 'from-orange-500 to-amber-500',
+        avatarUrl: row.avatar_url || null,
+        portfolioUrls: Array.isArray(row.portfolio_urls) ? row.portfolio_urls : [],
         isDbProfile: true,
       }));
       setDbProfiles(formatted);
@@ -49,7 +51,7 @@ export default function App() {
   const fetchGigs = async () => {
     const { data, error } = await supabase
       .from('gigs')
-      .select('id, created_at, title, creator_name, category_tag, budget')
+      .select('id, created_at, title, creator_name, category_tag, budget, cover_url')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -59,6 +61,7 @@ export default function App() {
         creator: row.creator_name,
         tag: row.category_tag,
         budget: row.budget,
+        coverUrl: row.cover_url || null,
         posted: 'Just now',
       }));
       setDbGigs(formatted);
@@ -137,9 +140,17 @@ export default function App() {
             {currentUser ? (
               <>
                 <div className="flex items-center gap-2.5 rounded-full border border-orange-200 bg-orange-50/90 py-1.5 pr-3.5 pl-1.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-xs font-black text-white">
-                    {currentUser.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
-                  </span>
+                  {currentUser.avatarUrl ? (
+                    <img
+                      src={currentUser.avatarUrl}
+                      alt={currentUser.name}
+                      className="h-8 w-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-xs font-black text-white">
+                      {currentUser.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                   <div className="leading-tight">
                     <p className="text-xs font-extrabold text-slate-900">{currentUser.name}</p>
                     <p className="text-[10px] font-bold text-orange-600">{currentUser.role}</p>
@@ -149,7 +160,7 @@ export default function App() {
                   onClick={handleLogout}
                   className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-red-300 hover:text-red-600"
                 >
-                  Log Out
+                    Log Out
                 </button>
               </>
             ) : (
@@ -291,9 +302,17 @@ export default function App() {
                 <div key={c.id} className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:border-orange-400 hover:shadow-xl hover:shadow-orange-500/10">
                   <div>
                     <div className="flex items-center gap-3">
-                      <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br font-bold text-white shadow-md ${c.avatarColor}`}>
-                        {c.name.split(' ').map((n) => n[0]).join('')}
-                      </div>
+                      {c.avatarUrl ? (
+                        <img
+                          src={c.avatarUrl}
+                          alt={c.name}
+                          className="h-12 w-12 rounded-2xl object-cover shadow-md"
+                        />
+                      ) : (
+                        <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br font-bold text-white shadow-md ${c.avatarColor}`}>
+                          {c.name.split(' ').map((n) => n[0]).join('')}
+                        </div>
+                      )}
                       <div>
                         <h3 className="font-bold text-slate-900 group-hover:text-orange-600">{c.name}</h3>
                         <p className="text-xs text-slate-500">{c.location}, Nepal</p>
@@ -326,16 +345,25 @@ export default function App() {
         ) : (
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {allGigs.map((gig) => (
-              <div key={gig.id} className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-xs hover:border-orange-400">
+              <div key={gig.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs hover:border-orange-400">
                 <div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="rounded-full bg-orange-50 px-3 py-1 font-bold text-orange-600">{gig.tag}</span>
-                    <span className="text-slate-400">{gig.posted}</span>
+                  {gig.coverUrl && (
+                    <img
+                      src={gig.coverUrl}
+                      alt={gig.title}
+                      className="h-40 w-full object-cover"
+                    />
+                  )}
+                  <div className="p-6 pb-0">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="rounded-full bg-orange-50 px-3 py-1 font-bold text-orange-600">{gig.tag}</span>
+                      <span className="text-slate-400">{gig.posted}</span>
+                    </div>
+                    <h3 className="mt-4 text-lg font-extrabold text-slate-900">{gig.title}</h3>
+                    <p className="mt-2 text-xs font-medium text-slate-500">Posted by {gig.creator}</p>
                   </div>
-                  <h3 className="mt-4 text-lg font-extrabold text-slate-900">{gig.title}</h3>
-                  <p className="mt-2 text-xs font-medium text-slate-500">Posted by {gig.creator}</p>
                 </div>
-                <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+                <div className="mt-6 flex items-center justify-between border-t border-slate-100 p-6 pt-4">
                   <span className="text-sm font-black text-orange-600">{gig.budget}</span>
                   <button
                     onClick={() =>
@@ -404,12 +432,13 @@ export default function App() {
         role={joinModalRole}
         submitted={formSubmitted}
         onClose={() => setJoinModalRole(null)}
-        onSubmit={(e) => {
+        onSubmit={(e, mediaData = {}) => {
           e.preventDefault();
           const nameInput = e.target.querySelector('input[type="text"]')?.value || 'Member';
           const userObj = {
             name: nameInput,
             role: joinModalRole === 'Login' ? 'Verified Member' : joinModalRole,
+            avatarUrl: mediaData.avatarUrl || null,
           };
           localStorage.setItem('cg_current_user', JSON.stringify(userObj));
           setCurrentUser(userObj);
