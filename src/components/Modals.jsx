@@ -25,8 +25,8 @@ export function CreatorModal({ creator, onClose, onHire }) {
   const availabilityText = formatAvailabilityRange(creator.availableFrom, creator.availableTo);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+    <div className="cg-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+      <div className="cg-spring-modal max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-stone-200 bg-[#FAF8F4] p-6 shadow-2xl sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5">
             {creator.avatarUrl ? (
@@ -36,27 +36,27 @@ export function CreatorModal({ creator, onClose, onHire }) {
                 className="h-14 w-14 rounded-2xl object-cover shadow-md"
               />
             ) : (
-              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br text-lg font-extrabold text-white shadow-md ${creator.avatarColor}`}>
+              <div className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br font-display text-lg font-bold text-[#050712] shadow-md ${creator.avatarColor}`}>
                 {creator.name.split(' ').map((n) => n[0]).join('')}
               </div>
             )}
             <div>
-              <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-orange-600">
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
                 {creator.badge}
               </span>
-              <h3 className="mt-1 text-xl font-black text-slate-950">{creator.name}</h3>
+              <h3 className="mt-1 text-xl font-bold text-[#0B0F19]">{creator.name}</h3>
               <p className="text-xs font-medium text-slate-500">{creator.location}, Nepal • {creator.responseTime}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            className="cg-btn-fancy rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-stone-100 hover:text-[#0B0F19]"
           >
             ✕
           </button>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+        <div className="mt-5 rounded-2xl border border-stone-200/80 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">Primary Role</p>
             {availabilityText && (
@@ -66,10 +66,10 @@ export function CreatorModal({ creator, onClose, onHire }) {
               </span>
             )}
           </div>
-          <p className="mt-1.5 text-base font-extrabold text-slate-950">{creator.role}</p>
+          <p className="mt-1.5 text-base font-bold text-[#0B0F19]">{creator.role}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {creator.skills.map((skill) => (
-              <span key={skill} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">
+              <span key={skill} className="rounded-lg border border-stone-200 bg-[#FAF8F4] px-2.5 py-1 text-xs font-semibold text-slate-700">
                 {skill}
               </span>
             ))}
@@ -86,12 +86,12 @@ export function CreatorModal({ creator, onClose, onHire }) {
                   href={url}
                   target="_blank"
                   rel="noreferrer"
-                  className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+                  className="group overflow-hidden rounded-xl border border-stone-200 bg-white"
                 >
                   <img
                     src={url}
                     alt={`${creator.name} work ${idx + 1}`}
-                    className="h-24 w-full object-cover transition group-hover:scale-105"
+                    className="h-24 w-full object-cover transition duration-300 group-hover:scale-105"
                   />
                 </a>
               ))}
@@ -99,14 +99,14 @@ export function CreatorModal({ creator, onClose, onHire }) {
           </div>
         )}
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+        <div className="mt-5 flex items-center justify-between border-t border-stone-200/80 pt-4">
           <div>
             <p className="text-xs font-medium text-slate-500">Starting Rate</p>
-            <p className="text-lg font-black text-orange-600">{creator.rate}</p>
+            <p className="font-display text-lg font-bold text-amber-700">{creator.rate}</p>
           </div>
           <button
             onClick={() => onHire(creator)}
-            className="rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition hover:from-orange-600 hover:to-amber-600"
+            className="cg-btn-fancy rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-6 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25"
           >
             Hire &amp; Negotiate
           </button>
@@ -157,23 +157,23 @@ export function HireModal({ freelancer, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+    <div className="cg-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+      <div className="cg-spring-modal w-full max-w-md rounded-3xl border border-stone-200 bg-[#FAF8F4] p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-extrabold tracking-wider text-orange-500 uppercase">Book &amp; Negotiate</span>
-            <h3 className="text-xl font-black text-slate-950">Message {freelancer.name}</h3>
+            <span className="text-[11px] font-extrabold tracking-wider text-amber-700 uppercase">Book &amp; Negotiate</span>
+            <h3 className="text-xl font-bold text-[#0B0F19]">Message {freelancer.name}</h3>
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100"
+            className="cg-btn-fancy rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-stone-100"
           >
             ✕
           </button>
         </div>
 
         {(availabilityText || freelancer.rate) && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200/80 bg-white px-3.5 py-2.5 text-xs">
             <span className="font-bold text-emerald-700">
               {availabilityText ? `Available: ${availabilityText}` : 'Check schedule'}
             </span>
@@ -184,15 +184,15 @@ export function HireModal({ freelancer, onClose }) {
         )}
 
         {sent ? (
-          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-            <p className="text-base font-black text-emerald-800">Offer Sent to {freelancer.name}!</p>
+          <div className="cg-card-enter mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+            <p className="font-display text-base font-bold text-emerald-800">Offer Sent to {freelancer.name}!</p>
             <p className="mt-1 text-xs text-emerald-700">
               {proposedDate ? `Date: ${formatDateLabel(proposedDate)} • ` : ''}
               {offeredBudget ? `Offer: ${offeredBudget}` : 'Saved to Creators Ghar database.'}
             </p>
             <button
               onClick={onClose}
-              className="mt-4 w-full rounded-xl bg-slate-950 py-2.5 text-xs font-bold text-white hover:bg-orange-500"
+              className="cg-btn-fancy mt-4 w-full rounded-xl bg-[#050712] py-2.5 font-display text-xs font-bold text-amber-300"
             >
               Done
             </button>
@@ -207,7 +207,7 @@ export function HireModal({ freelancer, onClose }) {
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
                 placeholder="e.g. MrXetri Vlogs"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -219,7 +219,7 @@ export function HireModal({ freelancer, onClose }) {
                 value={clientContact}
                 onChange={(e) => setClientContact(e.target.value)}
                 placeholder="e.g. 98XXXXXXXX or you@gmail.com"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -231,7 +231,7 @@ export function HireModal({ freelancer, onClose }) {
                   required
                   value={proposedDate}
                   onChange={(e) => setProposedDate(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
                 />
               </div>
 
@@ -243,7 +243,7 @@ export function HireModal({ freelancer, onClose }) {
                   value={offeredBudget}
                   onChange={(e) => setOfferedBudget(e.target.value)}
                   placeholder="e.g. NPR 4,000"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -256,7 +256,7 @@ export function HireModal({ freelancer, onClose }) {
                 value={projectDetails}
                 onChange={(e) => setProjectDetails(e.target.value)}
                 placeholder="Share shoot location, timing, and counter-offer or negotiation notes..."
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -265,7 +265,7 @@ export function HireModal({ freelancer, onClose }) {
             <button
               type="submit"
               disabled={sending}
-              className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60"
+              className="cg-btn-fancy w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25 disabled:opacity-60"
             >
               {sending ? 'Sending Offer...' : 'Send Date & Offer'}
             </button>
@@ -335,16 +335,16 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+    <div className="cg-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+      <div className="cg-spring-modal max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-stone-200 bg-[#FAF8F4] p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-extrabold tracking-wider text-orange-500 uppercase">Creator Job Board</span>
-            <h3 className="text-xl font-black text-slate-950">Post a New Job</h3>
+            <span className="text-[11px] font-extrabold tracking-wider text-amber-700 uppercase">Creator Job Board</span>
+            <h3 className="text-xl font-bold text-[#0B0F19]">Post a New Job</h3>
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100"
+            className="cg-btn-fancy rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-stone-100"
           >
             ✕
           </button>
@@ -359,7 +359,7 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Need Cameraman for Lakeside Shoot"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -371,7 +371,7 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
               value={creatorName}
               onChange={(e) => setCreatorName(e.target.value)}
               placeholder="e.g. MrXetri Vlogs"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -381,7 +381,7 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
               <select
                 value={categoryTag}
                 onChange={(e) => setCategoryTag(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               >
                 <option>Video Editing</option>
                 <option>Thumbnail Design</option>
@@ -398,7 +398,7 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
                 required
                 value={shootDate}
                 onChange={(e) => setShootDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               />
             </div>
           </div>
@@ -411,7 +411,7 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
               placeholder="e.g. NPR 12,000 / month"
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -421,13 +421,13 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
               type="file"
               accept="image/*"
               onChange={handleCoverChange}
-              className="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-orange-50 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-orange-600 hover:file:bg-orange-100"
+              className="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-amber-500/15 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-amber-800 hover:file:bg-amber-500/25"
             />
             {coverPreview && (
               <img
                 src={coverPreview}
                 alt="Job cover preview"
-                className="mt-2.5 h-32 w-full rounded-2xl border border-slate-200 object-cover"
+                className="cg-card-enter mt-2.5 h-32 w-full rounded-2xl border border-stone-200 object-cover"
               />
             )}
           </div>
@@ -437,7 +437,7 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
           <button
             type="submit"
             disabled={posting}
-            className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60"
+            className="cg-btn-fancy w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25 disabled:opacity-60"
           >
             {posting ? 'Uploading & Publishing...' : 'Publish Job'}
           </button>
@@ -537,25 +537,25 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
+    <div className="cg-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+      <div className="cg-spring-modal max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-stone-200 bg-[#FAF8F4] p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
-          <h3 className="text-xl font-black text-slate-950">
+          <h3 className="text-xl font-bold text-[#0B0F19]">
             {role === 'Login' ? 'Welcome Back' : `Join as ${role}`}
           </h3>
           <button
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100"
+            className="cg-btn-fancy rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-stone-100"
           >
             ✕
           </button>
         </div>
 
         {submitted ? (
-          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-            <p className="text-base font-black text-emerald-800">You’re In!</p>
+          <div className="cg-card-enter mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+            <p className="font-display text-base font-bold text-emerald-800">You’re In!</p>
             <p className="mt-1 text-xs text-emerald-700">Your profile is now live on Creators Ghar.</p>
-            <button onClick={onClose} className="mt-4 w-full rounded-xl bg-slate-950 py-2.5 text-xs font-bold text-white hover:bg-orange-500">
+            <button onClick={onClose} className="cg-btn-fancy mt-4 w-full rounded-xl bg-[#050712] py-2.5 font-display text-xs font-bold text-amber-300">
               Continue
             </button>
           </div>
@@ -569,7 +569,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Austin Scar"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               />
             </div>
 
@@ -580,7 +580,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                   <select
                     value={primaryRole}
                     onChange={(e) => setPrimaryRole(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
                   >
                     <option>Video Editing (Premiere / DaVinci)</option>
                     <option>YouTube Thumbnail &amp; Graphic Design</option>
@@ -600,7 +600,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g. Kathmandu, Pokhara"
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
                     />
                   </div>
 
@@ -611,7 +611,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                       value={rate}
                       onChange={(e) => setRate(e.target.value)}
                       placeholder="e.g. NPR 3,500 / day"
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -625,7 +625,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                         type="date"
                         value={availableFrom}
                         onChange={(e) => setAvailableFrom(e.target.value)}
-                        className="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-orange-500 focus:outline-none"
+                        className="mt-0.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs transition focus:border-amber-500 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -635,7 +635,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                         min={availableFrom || undefined}
                         value={availableTo}
                         onChange={(e) => setAvailableTo(e.target.value)}
-                        className="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-orange-500 focus:outline-none"
+                        className="mt-0.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs transition focus:border-amber-500 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -648,14 +648,14 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                       <img
                         src={avatarPreview}
                         alt="Avatar preview"
-                        className="h-12 w-12 rounded-2xl border border-slate-200 object-cover"
+                        className="h-12 w-12 rounded-2xl border border-stone-200 object-cover"
                       />
                     )}
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handleAvatarChange}
-                      className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-orange-50 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-orange-600 hover:file:bg-orange-100"
+                      className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-amber-500/15 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-amber-800 hover:file:bg-amber-500/25"
                     />
                   </div>
                 </div>
@@ -667,7 +667,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                     accept="image/*"
                     multiple
                     onChange={handlePortfolioChange}
-                    className="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-orange-50 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-orange-600 hover:file:bg-orange-100"
+                    className="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-amber-500/15 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-amber-800 hover:file:bg-amber-500/25"
                   />
                   {portfolioPreviews.length > 0 && (
                     <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
@@ -676,7 +676,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                           key={`${src}-${idx}`}
                           src={src}
                           alt={`Portfolio preview ${idx + 1}`}
-                          className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover"
+                          className="h-14 w-14 shrink-0 rounded-xl border border-stone-200 object-cover"
                         />
                       ))}
                     </div>
@@ -690,7 +690,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
             <button
               type="submit"
               disabled={saving}
-              className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60"
+              className="cg-btn-fancy w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25 disabled:opacity-60"
             >
               {saving ? 'Uploading & Saving...' : role === 'Login' ? 'Continue to Creators Ghar' : 'Create Profile'}
             </button>
