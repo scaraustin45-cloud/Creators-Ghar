@@ -25,7 +25,7 @@ export function CreatorModal({ creator, onClose, onHire }) {
   const availabilityText = formatAvailabilityRange(creator.availableFrom, creator.availableTo);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5">
@@ -44,28 +44,29 @@ export function CreatorModal({ creator, onClose, onHire }) {
               <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-orange-600">
                 {creator.badge}
               </span>
-              <h3 className="mt-1 text-xl font-black text-slate-900">{creator.name}</h3>
-              <p className="text-xs font-medium text-slate-500">{creator.location}, Nepal • Reply {creator.responseTime}</p>
+              <h3 className="mt-1 text-xl font-black text-slate-950">{creator.name}</h3>
+              <p className="text-xs font-medium text-slate-500">{creator.location}, Nepal • {creator.responseTime}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
           >
             ✕
           </button>
         </div>
 
-        <div className="mt-5 rounded-2xl bg-slate-50 p-4">
+        <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">Primary Role</p>
             {availabilityText && (
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
                 Available: {availabilityText}
               </span>
             )}
           </div>
-          <p className="mt-1 text-base font-extrabold text-slate-900">{creator.role}</p>
+          <p className="mt-1.5 text-base font-extrabold text-slate-950">{creator.role}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {creator.skills.map((skill) => (
               <span key={skill} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">
@@ -100,12 +101,12 @@ export function CreatorModal({ creator, onClose, onHire }) {
 
         <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
           <div>
-            <p className="text-xs text-slate-500">Starting Rate</p>
+            <p className="text-xs font-medium text-slate-500">Starting Rate</p>
             <p className="text-lg font-black text-orange-600">{creator.rate}</p>
           </div>
           <button
             onClick={() => onHire(creator)}
-            className="rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600"
+            className="rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 transition hover:from-orange-600 hover:to-amber-600"
           >
             Hire &amp; Negotiate
           </button>
@@ -156,12 +157,12 @@ export function HireModal({ freelancer, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[11px] font-extrabold tracking-wider text-orange-500 uppercase">Book &amp; Negotiate</span>
-            <h3 className="text-xl font-black text-slate-900">Hire {freelancer.name}</h3>
+            <h3 className="text-xl font-black text-slate-950">Message {freelancer.name}</h3>
           </div>
           <button
             onClick={onClose}
@@ -172,12 +173,12 @@ export function HireModal({ freelancer, onClose }) {
         </div>
 
         {(availabilityText || freelancer.rate) && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-xs">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs">
             <span className="font-bold text-emerald-700">
-              {availabilityText ? `Available: ${availabilityText}` : 'Check schedule with creator'}
+              {availabilityText ? `Available: ${availabilityText}` : 'Check schedule'}
             </span>
             <span className="font-extrabold text-slate-800">
-              Listed Rate: {freelancer.rate || 'Negotiable'}
+              Rate: {freelancer.rate || 'Negotiable'}
             </span>
           </div>
         )}
@@ -191,7 +192,7 @@ export function HireModal({ freelancer, onClose }) {
             </p>
             <button
               onClick={onClose}
-              className="mt-4 w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-orange-500"
+              className="mt-4 w-full rounded-xl bg-slate-950 py-2.5 text-xs font-bold text-white hover:bg-orange-500"
             >
               Done
             </button>
@@ -248,7 +249,7 @@ export function HireModal({ freelancer, onClose }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700">Project Details &amp; Negotiation Notes</label>
+              <label className="block text-xs font-bold text-slate-700">Job Details &amp; Negotiation Notes</label>
               <textarea
                 rows={3}
                 required
@@ -275,7 +276,7 @@ export function HireModal({ freelancer, onClose }) {
   );
 }
 
-export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPosted }) {
+export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPosted }) {
   const [title, setTitle] = useState('');
   const [creatorName, setCreatorName] = useState(defaultCreatorName);
   const [categoryTag, setCategoryTag] = useState('Video Editing');
@@ -294,7 +295,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
     setCoverPreview(file ? URL.createObjectURL(file) : '');
   };
 
-  const handleGigSubmit = async (e) => {
+  const handleJobSubmit = async (e) => {
     e.preventDefault();
     setPosting(true);
     setErrorMsg('');
@@ -323,7 +324,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
         setShootDate('');
         setCoverFile(null);
         setCoverPreview('');
-        onGigPosted();
+        onJobPosted();
         onClose();
       }
     } catch (err) {
@@ -334,12 +335,12 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[11px] font-extrabold tracking-wider text-orange-500 uppercase">Creator Job Board</span>
-            <h3 className="text-xl font-black text-slate-900">Post a New Gig</h3>
+            <h3 className="text-xl font-black text-slate-950">Post a New Job</h3>
           </div>
           <button
             onClick={onClose}
@@ -349,9 +350,9 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
           </button>
         </div>
 
-        <form onSubmit={handleGigSubmit} className="mt-5 space-y-3.5">
+        <form onSubmit={handleJobSubmit} className="mt-5 space-y-3.5">
           <div>
-            <label className="block text-xs font-bold text-slate-700">Gig Title</label>
+            <label className="block text-xs font-bold text-slate-700">Job Title</label>
             <input
               type="text"
               required
@@ -415,7 +416,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700">Gig Cover / Thumbnail Photo (Optional)</label>
+            <label className="block text-xs font-bold text-slate-700">Job Cover / Thumbnail Photo (Optional)</label>
             <input
               type="file"
               accept="image/*"
@@ -425,7 +426,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
             {coverPreview && (
               <img
                 src={coverPreview}
-                alt="Gig cover preview"
+                alt="Job cover preview"
                 className="mt-2.5 h-32 w-full rounded-2xl border border-slate-200 object-cover"
               />
             )}
@@ -438,7 +439,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
             disabled={posting}
             className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60"
           >
-            {posting ? 'Uploading & Publishing...' : 'Publish Gig'}
+            {posting ? 'Uploading & Publishing...' : 'Publish Job'}
           </button>
         </form>
       </div>
@@ -536,10 +537,10 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
-          <h3 className="text-xl font-black text-slate-900">
+          <h3 className="text-xl font-black text-slate-950">
             {role === 'Login' ? 'Welcome Back' : `Join as ${role}`}
           </h3>
           <button
@@ -554,7 +555,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
             <p className="text-base font-black text-emerald-800">You’re In!</p>
             <p className="mt-1 text-xs text-emerald-700">Your profile is now live on Creators Ghar.</p>
-            <button onClick={onClose} className="mt-4 w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white hover:bg-orange-500">
+            <button onClick={onClose} className="mt-4 w-full rounded-xl bg-slate-950 py-2.5 text-xs font-bold text-white hover:bg-orange-500">
               Continue
             </button>
           </div>
@@ -689,7 +690,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
             <button
               type="submit"
               disabled={saving}
-              className="w-full rounded-2xl bg-orange-500 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600 disabled:opacity-60"
+              className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60"
             >
               {saving ? 'Uploading & Saving...' : role === 'Login' ? 'Continue to Creators Ghar' : 'Create Profile'}
             </button>
