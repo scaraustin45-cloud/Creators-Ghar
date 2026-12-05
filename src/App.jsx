@@ -3,6 +3,22 @@ import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
 import { CreatorModal, HireModal, JoinModal, PostGigModal } from './components/Modals';
 import { supabase } from './lib/supabaseClient';
 
+function formatDateLabel(dateStr) {
+  if (!dateStr) return null;
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatAvailabilityRange(fromStr, toStr) {
+  const fromLabel = formatDateLabel(fromStr);
+  const toLabel = formatDateLabel(toStr);
+  if (fromLabel && toLabel) return `${fromLabel} – ${toLabel}`;
+  if (fromLabel) return `From ${fromLabel}`;
+  if (toLabel) return `Until ${toLabel}`;
+  return null;
+}
+
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,7 +39,7 @@ export default function App() {
   const fetchProfiles = async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, created_at, account_type, full_name, primary_role, city, avatar_url, portfolio_urls')
+      .select('id, created_at, account_type, full_name, primary_role, city, rate, available_from, available_to, avatar_url, portfolio_urls')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -38,7 +54,9 @@ export default function App() {
         skills: [row.primary_role || 'Nepal Talent', row.city || 'Remote'],
         rating: '5.0',
         reviews: 1,
-        rate: 'NPR Negotiable',
+        rate: row.rate || 'NPR Negotiable',
+        availableFrom: row.available_from || null,
+        availableTo: row.available_to || null,
         avatarColor: 'from-orange-500 to-amber-500',
         avatarUrl: row.avatar_url || null,
         portfolioUrls: Array.isArray(row.portfolio_urls) ? row.portfolio_urls : [],
@@ -51,7 +69,7 @@ export default function App() {
   const fetchGigs = async () => {
     const { data, error } = await supabase
       .from('gigs')
-      .select('id, created_at, title, creator_name, category_tag, budget, cover_url')
+      .select('id, created_at, title, creator_name, category_tag, shoot_date, budget, cover_url')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -60,6 +78,7 @@ export default function App() {
         title: row.title,
         creator: row.creator_name,
         tag: row.category_tag,
+        shootDate: row.shoot_date || null,
         budget: row.budget,
         coverUrl: row.cover_url || null,
         posted: 'Just now',
@@ -160,7 +179,7 @@ export default function App() {
                   onClick={handleLogout}
                   className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-red-300 hover:text-red-600"
                 >
-                    Log Out
+                  Log Out
                 </button>
               </>
             ) : (
@@ -298,86 +317,108 @@ export default function App() {
             </div>
 
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredCreators.map((c) => (
-                <div key={c.id} className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:border-orange-400 hover:shadow-xl hover:shadow-orange-500/10">
-                  <div>
-                    <div className="flex items-center gap-3">
-                      {c.avatarUrl ? (
-                        <img
-                          src={c.avatarUrl}
-                          alt={c.name}
-                          className="h-12 w-12 rounded-2xl object-cover shadow-md"
-                        />
-                      ) : (
-                        <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br font-bold text-white shadow-md ${c.avatarColor}`}>
-                          {c.name.split(' ').map((n) => n[0]).join('')}
+              {filteredCreators.map((c) => {
+                const availabilityText = formatAvailabilityRange(c.availableFrom, c.availableTo);
+                return (
+                  <div key={c.id} className="group flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:border-orange-400 hover:shadow-xl hover:shadow-orange-500/10">
+                    <div>
+                      <div className="flex items-center gap-3">
+                        {c.avatarUrl ? (
+                          <img
+                            src={c.avatarUrl}
+                            alt={c.name}
+                            className="h-12 w-12 rounded-2xl object-cover shadow-md"
+                          />
+                        ) : (
+                          <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br font-bold text-white shadow-md ${c.avatarColor}`}>
+                            {c.name.split(' ').map((n) => n[0]).join('')}
+                          </div>
+                        )}
+                        <div>
+                          <h3 className="font-bold text-slate-900 group-hover:text-orange-600">{c.name}</h3>
+                          <p className="text-xs text-slate-500">{c.location}, Nepal</p>
+                        </div>
+                      </div>
+                      <div className="mt-3.5 flex items-center justify-between text-[11px]">
+                        <span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-bold text-orange-600">{c.badge}</span>
+                        <span className="font-medium text-slate-400">Reply {c.responseTime}</span>
+                      </div>
+                      {availabilityText && (
+                        <div className="mt-2.5">
+                          <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                            Available: {availabilityText}
+                          </span>
                         </div>
                       )}
-                      <div>
-                        <h3 className="font-bold text-slate-900 group-hover:text-orange-600">{c.name}</h3>
-                        <p className="text-xs text-slate-500">{c.location}, Nepal</p>
+                      <p className="mt-3 text-sm font-bold text-slate-800">{c.role}</p>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {c.skills.map((skill) => (
+                          <span key={skill} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{skill}</span>
+                        ))}
                       </div>
                     </div>
-                    <div className="mt-3.5 flex items-center justify-between text-[11px]">
-                      <span className="rounded-full bg-orange-50 px-2.5 py-0.5 font-bold text-orange-600">{c.badge}</span>
-                      <span className="font-medium text-slate-400">Reply {c.responseTime}</span>
-                    </div>
-                    <p className="mt-3 text-sm font-bold text-slate-800">{c.role}</p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {c.skills.map((skill) => (
-                        <span key={skill} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{skill}</span>
-                      ))}
+                    <div className="mt-6 border-t border-slate-100 pt-4">
+                      <div className="flex items-center justify-between text-xs text-slate-500">
+                        <span><span className="text-orange-500">★</span> <strong className="text-slate-900">{c.rating}</strong> ({c.reviews})</span>
+                        <span className="text-sm font-black text-slate-900">{c.rate}</span>
+                      </div>
+                      <button onClick={() => setSelectedCreator(c)} className="mt-3.5 w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white transition group-hover:bg-orange-500">
+                        View Profile
+                      </button>
                     </div>
                   </div>
-                  <div className="mt-6 border-t border-slate-100 pt-4">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span><span className="text-orange-500">★</span> <strong className="text-slate-900">{c.rating}</strong> ({c.reviews})</span>
-                      <span className="text-sm font-black text-slate-900">{c.rate}</span>
-                    </div>
-                    <button onClick={() => setSelectedCreator(c)} className="mt-3.5 w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white transition group-hover:bg-orange-500">
-                      View Profile
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </>
         ) : (
           <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {allGigs.map((gig) => (
-              <div key={gig.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs hover:border-orange-400">
-                <div>
-                  {gig.coverUrl && (
-                    <img
-                      src={gig.coverUrl}
-                      alt={gig.title}
-                      className="h-40 w-full object-cover"
-                    />
-                  )}
-                  <div className="p-6 pb-0">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="rounded-full bg-orange-50 px-3 py-1 font-bold text-orange-600">{gig.tag}</span>
-                      <span className="text-slate-400">{gig.posted}</span>
+            {allGigs.map((gig) => {
+              const shootDateLabel = formatDateLabel(gig.shootDate);
+              return (
+                <div key={gig.id} className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs hover:border-orange-400">
+                  <div>
+                    {gig.coverUrl && (
+                      <img
+                        src={gig.coverUrl}
+                        alt={gig.title}
+                        className="h-40 w-full object-cover"
+                      />
+                    )}
+                    <div className="p-6 pb-0">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="rounded-full bg-orange-50 px-3 py-1 font-bold text-orange-600">{gig.tag}</span>
+<span className="text-slate-400">{gig.posted}</span>
+                      </div>
+                      {shootDateLabel && (
+                        <div className="mt-2.5">
+                          <span className="inline-block rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+                            Needed: {shootDateLabel}
+                          </span>
+                        </div>
+                      )}
+                      <h3 className="mt-3 text-lg font-extrabold text-slate-900">{gig.title}</h3>
+                      <p className="mt-2 text-xs font-medium text-slate-500">Posted by {gig.creator}</p>
                     </div>
-                    <h3 className="mt-4 text-lg font-extrabold text-slate-900">{gig.title}</h3>
-                    <p className="mt-2 text-xs font-medium text-slate-500">Posted by {gig.creator}</p>
+                  </div>
+                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 p-6 pt-4">
+                    <span className="text-sm font-black text-orange-600">{gig.budget}</span>
+                    <button
+                      onClick={() =>
+                        setHireTarget({
+                          name: gig.creator,
+                          availableFrom: gig.shootDate || '',
+                          rate: gig.budget || '',
+                        })
+                      }
+                      className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600"
+                    >
+                      Apply &amp; Negotiate
+                    </button>
                   </div>
                 </div>
-                <div className="mt-6 flex items-center justify-between border-t border-slate-100 p-6 pt-4">
-                  <span className="text-sm font-black text-orange-600">{gig.budget}</span>
-                  <button
-                    onClick={() =>
-                      setHireTarget({
-                        name: gig.creator,
-                      })
-                    }
-                    className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600"
-                  >
-                    Apply Now
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

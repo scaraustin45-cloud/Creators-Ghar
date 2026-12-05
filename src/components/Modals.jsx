@@ -2,10 +2,27 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { uploadMedia } from '../lib/uploadMedia';
 
+function formatDateLabel(dateStr) {
+  if (!dateStr) return null;
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatAvailabilityRange(fromStr, toStr) {
+  const fromLabel = formatDateLabel(fromStr);
+  const toLabel = formatDateLabel(toStr);
+  if (fromLabel && toLabel) return `${fromLabel} – ${toLabel}`;
+  if (fromLabel) return `From ${fromLabel}`;
+  if (toLabel) return `Until ${toLabel}`;
+  return null;
+}
+
 export function CreatorModal({ creator, onClose, onHire }) {
   if (!creator) return null;
 
   const portfolio = Array.isArray(creator.portfolioUrls) ? creator.portfolioUrls : [];
+  const availabilityText = formatAvailabilityRange(creator.availableFrom, creator.availableTo);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
@@ -40,7 +57,14 @@ export function CreatorModal({ creator, onClose, onHire }) {
         </div>
 
         <div className="mt-5 rounded-2xl bg-slate-50 p-4">
-          <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">Primary Role</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">Primary Role</p>
+            {availabilityText && (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                Available: {availabilityText}
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-base font-extrabold text-slate-900">{creator.role}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {creator.skills.map((skill) => (
@@ -83,7 +107,7 @@ export function CreatorModal({ creator, onClose, onHire }) {
             onClick={() => onHire(creator)}
             className="rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600"
           >
-            Hire {creator.name.split(' ')[0]}
+            Hire &amp; Negotiate
           </button>
         </div>
       </div>
@@ -92,8 +116,14 @@ export function CreatorModal({ creator, onClose, onHire }) {
 }
 
 export function HireModal({ freelancer, onClose }) {
+  const availabilityText = freelancer
+    ? formatAvailabilityRange(freelancer.availableFrom, freelancer.availableTo)
+    : null;
+
   const [clientName, setClientName] = useState('');
   const [clientContact, setClientContact] = useState('');
+  const [proposedDate, setProposedDate] = useState(freelancer?.availableFrom || '');
+  const [offeredBudget, setOfferedBudget] = useState(freelancer?.rate || '');
   const [projectDetails, setProjectDetails] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -111,6 +141,8 @@ export function HireModal({ freelancer, onClose }) {
         freelancer_name: freelancer.name,
         client_name: clientName,
         client_contact: clientContact,
+        proposed_date: proposedDate || null,
+        offered_budget: offeredBudget || null,
         project_details: projectDetails,
       },
     ]);
@@ -128,7 +160,7 @@ export function HireModal({ freelancer, onClose }) {
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-extrabold tracking-wider text-orange-500 uppercase">Direct Hire Inquiry</span>
+            <span className="text-[11px] font-extrabold tracking-wider text-orange-500 uppercase">Book &amp; Negotiate</span>
             <h3 className="text-xl font-black text-slate-900">Hire {freelancer.name}</h3>
           </div>
           <button
@@ -139,11 +171,23 @@ export function HireModal({ freelancer, onClose }) {
           </button>
         </div>
 
+        {(availabilityText || freelancer.rate) && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3.5 py-2.5 text-xs">
+            <span className="font-bold text-emerald-700">
+              {availabilityText ? `Available: ${availabilityText}` : 'Check schedule with creator'}
+            </span>
+            <span className="font-extrabold text-slate-800">
+              Listed Rate: {freelancer.rate || 'Negotiable'}
+            </span>
+          </div>
+        )}
+
         {sent ? (
           <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-            <p className="text-base font-black text-emerald-800">Inquiry Sent to {freelancer.name}!</p>
+            <p className="text-base font-black text-emerald-800">Offer Sent to {freelancer.name}!</p>
             <p className="mt-1 text-xs text-emerald-700">
-              Saved directly to Creators Ghar database. They will reach out on your WhatsApp / Email soon.
+              {proposedDate ? `Date: ${formatDateLabel(proposedDate)} • ` : ''}
+              {offeredBudget ? `Offer: ${offeredBudget}` : 'Saved to Creators Ghar database.'}
             </p>
             <button
               onClick={onClose}
@@ -153,7 +197,7 @@ export function HireModal({ freelancer, onClose }) {
             </button>
           </div>
         ) : (
-          <form onSubmit={handleHireSubmit} className="mt-5 space-y-3.5">
+          <form onSubmit={handleHireSubmit} className="mt-4 space-y-3.5">
             <div>
               <label className="block text-xs font-bold text-slate-700">Your Name / Channel Name</label>
               <input
@@ -178,14 +222,39 @@ export function HireModal({ freelancer, onClose }) {
               />
             </div>
 
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-bold text-slate-700">Shoot / Work Date</label>
+                <input
+                  type="date"
+                  required
+                  value={proposedDate}
+                  onChange={(e) => setProposedDate(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700">Your Offer (NPR)</label>
+                <input
+                  type="text"
+                  required
+                  value={offeredBudget}
+                  onChange={(e) => setOfferedBudget(e.target.value)}
+                  placeholder="e.g. NPR 4,000"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
             <div>
-              <label className="block text-xs font-bold text-slate-700">Project Details &amp; Budget (NPR)</label>
+              <label className="block text-xs font-bold text-slate-700">Project Details &amp; Negotiation Notes</label>
               <textarea
                 rows={3}
                 required
                 value={projectDetails}
                 onChange={(e) => setProjectDetails(e.target.value)}
-                placeholder="Describe your video, thumbnail, or project + NPR budget..."
+                placeholder="Share shoot location, timing, and counter-offer or negotiation notes..."
                 className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
               />
             </div>
@@ -197,7 +266,7 @@ export function HireModal({ freelancer, onClose }) {
               disabled={sending}
               className="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 py-3 text-sm font-extrabold text-white shadow-lg shadow-orange-500/25 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60"
             >
-              {sending ? 'Sending Inquiry...' : 'Send Hire Request'}
+              {sending ? 'Sending Offer...' : 'Send Date & Offer'}
             </button>
           </form>
         )}
@@ -210,6 +279,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
   const [title, setTitle] = useState('');
   const [creatorName, setCreatorName] = useState(defaultCreatorName);
   const [categoryTag, setCategoryTag] = useState('Video Editing');
+  const [shootDate, setShootDate] = useState('');
   const [budget, setBudget] = useState('NPR 5,000');
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState('');
@@ -240,6 +310,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
           title,
           creator_name: creatorName || defaultCreatorName || 'Creator',
           category_tag: categoryTag,
+          shoot_date: shootDate || null,
           budget,
           cover_url: coverUrl,
         },
@@ -249,6 +320,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
         setErrorMsg(error.message);
       } else {
         setTitle('');
+        setShootDate('');
         setCoverFile(null);
         setCoverPreview('');
         onGigPosted();
@@ -285,7 +357,7 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Need 4 Retention-Edited YouTube Vlogs / Month"
+              placeholder="e.g. Need Cameraman for Lakeside Shoot"
               className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
             />
           </div>
@@ -302,19 +374,32 @@ export function PostGigModal({ isOpen, defaultCreatorName = '', onClose, onGigPo
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700">Category</label>
-            <select
-              value={categoryTag}
-              onChange={(e) => setCategoryTag(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
-            >
-              <option>Video Editing</option>
-              <option>Thumbnail Design</option>
-              <option>Production &amp; Camera</option>
-              <option>Scriptwriting</option>
-              <option>Web &amp; App Dev</option>
-            </select>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold text-slate-700">Category</label>
+              <select
+                value={categoryTag}
+                onChange={(e) => setCategoryTag(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+              >
+                <option>Video Editing</option>
+                <option>Thumbnail Design</option>
+                <option>Production &amp; Camera</option>
+                <option>Scriptwriting</option>
+                <option>Web &amp; App Dev</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700">Shoot / Needed Date</label>
+              <input
+                type="date"
+                required
+                value={shootDate}
+                onChange={(e) => setShootDate(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+              />
+            </div>
           </div>
 
           <div>
@@ -365,6 +450,9 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
   const [fullName, setFullName] = useState('');
   const [primaryRole, setPrimaryRole] = useState('Video Editing (Premiere / DaVinci)');
   const [city, setCity] = useState('Kathmandu');
+  const [rate, setRate] = useState('NPR 3,500 / day');
+  const [availableFrom, setAvailableFrom] = useState('');
+  const [availableTo, setAvailableTo] = useState('');
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState('');
   const [portfolioFiles, setPortfolioFiles] = useState([]);
@@ -390,6 +478,11 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
     e.preventDefault();
     setErrorMsg('');
 
+    if (availableFrom && availableTo && availableTo < availableFrom) {
+      setErrorMsg('Available To date cannot be earlier than Available From date.');
+      return;
+    }
+
     if (role !== 'Login') {
       setSaving(true);
       try {
@@ -404,16 +497,19 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
           if (url) uploadedPortfolioUrls.push(url);
         }
 
-        const { error } = await supabase.from('profiles').insert([
-          {
-            account_type: role,
-            full_name: fullName,
-            primary_role: primaryRole,
-            city,
-            avatar_url: avatarUrl,
-            portfolio_urls: uploadedPortfolioUrls,
-          },
-        ]);
+        const profilePayload = {
+          account_type: role,
+          full_name: fullName,
+          primary_role: primaryRole,
+          city,
+          rate: rate || null,
+          available_from: availableFrom || null,
+          available_to: availableTo || null,
+          avatar_url: avatarUrl,
+          portfolio_urls: uploadedPortfolioUrls,
+        };
+
+        const { error } = await supabase.from('profiles').insert([profilePayload]);
 
         if (error) {
           setErrorMsg(error.message);
@@ -422,7 +518,13 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
         }
 
         setSaving(false);
-        onSubmit(e, { avatarUrl, portfolioUrls: uploadedPortfolioUrls });
+        onSubmit(e, {
+          avatarUrl,
+          portfolioUrls: uploadedPortfolioUrls,
+          rate,
+          availableFrom,
+          availableTo,
+        });
       } catch (err) {
         setErrorMsg(err.message || 'Failed to upload photos');
         setSaving(false);
@@ -488,16 +590,54 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                   </select>
                 </div>
 
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">City</label>
+                    <input
+                      type="text"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g. Kathmandu, Pokhara"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700">Starting Rate (NPR)</label>
+                    <input
+                      type="text"
+                      value={rate}
+                      onChange={(e) => setRate(e.target.value)}
+                      placeholder="e.g. NPR 3,500 / day"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-bold text-slate-700">City</label>
-                  <input
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g. Kathmandu, Pokhara, Chitwan"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
-                  />
+                  <label className="block text-xs font-bold text-slate-700">Available Dates (Optional Range)</label>
+                  <div className="mt-1 grid grid-cols-2 gap-2.5">
+                    <div>
+                      <span className="block text-[11px] text-slate-500">Available From</span>
+                      <input
+                        type="date"
+                        value={availableFrom}
+                        onChange={(e) => setAvailableFrom(e.target.value)}
+                        className="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-orange-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-slate-500">Available To</span>
+                      <input
+                        type="date"
+                        min={availableFrom || undefined}
+                        value={availableTo}
+                        onChange={(e) => setAvailableTo(e.target.value)}
+                        className="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-orange-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div>
