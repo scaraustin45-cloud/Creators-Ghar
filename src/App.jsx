@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react';
 import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
 import { CreatorModal, HireModal, JoinModal, PostJobModal } from './components/Modals';
 import { supabase } from './lib/supabaseClient';
+import RealisticJupiter from './components/RealisticJupiter';
 
-const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=l_Yd_oGn8ZucyuDY';
+const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
 
-// Drop your real photos in public/ (e.g. '/freelancer.jpg' and '/creator.jpg') or paste URLs here
-const FREELANCER_PHOTO_URL ='/freelancer.jpg';
-const CREATOR_PHOTO_URL ='/creator.jpg';
+const FREELANCER_PHOTO_URL = '/freelancer.jpg';
+const CREATOR_PHOTO_URL = '/creator.jpg';
+
 function formatDateLabel(dateStr) {
   if (!dateStr) return null;
   const parsed = new Date(`${dateStr}T00:00:00`);
@@ -34,33 +35,36 @@ export default function App() {
   const [postJobOpen, setPostJobOpen] = useState(false);
   const [joinModalRole, setJoinModalRole] = useState(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [dbProfiles, setDbProfiles] = useState([]);
   const [dbJobs, setDbJobs] = useState([]);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('cg_current_user');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('cg_current_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
 
   const fetchProfiles = async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, created_at, account_type, full_name, primary_role, city, rate, available_from, available_to, avatar_url, portfolio_urls')
+      .select('id, created_at, full_name, role_title, category, location, rate_npr, rating, completed_gigs, bio, skills, available_from, available_to, avatar_url, portfolio_urls')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
       const formatted = data.map((row) => ({
         id: `db-${row.id}`,
-        name: row.full_name || 'New Member',
-        location: row.city || 'Nepal',
-        badge: `New ${row.account_type || 'Member'}`,
-        responseTime: 'Fast reply',
-        role: row.primary_role || row.account_type || 'Creator',
-        category: row.account_type === 'Creator' ? 'Content Creation' : 'Video & Editing',
-        skills: [row.primary_role || 'Nepal Talent', row.city || 'Remote'],
-        rating: '5.0',
-        reviews: 1,
-        rate: row.rate || 'NPR Negotiable',
+        name: row.full_name,
+        role: row.role_title,
+        category: row.category,
+        location: row.location,
+        rate: row.rate_npr,
+        rating: Number(row.rating) || 5.0,
+        completedGigs: row.completed_gigs || 1,
+        bio: row.bio,
+        skills: Array.isArray(row.skills) ? row.skills : [],
         availableFrom: row.available_from || null,
         availableTo: row.available_to || null,
         avatarColor: 'from-amber-500 to-orange-600',
@@ -236,28 +240,20 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Space & Galaxy Hero with Rotating Saturn & Jupiter */}
+      {/* Main Space & Galaxy Hero with Realistic 3D Jupiter */}
       <section className="cg-space-canvas relative overflow-hidden pt-12 pb-20 text-white sm:pt-16 sm:pb-24">
         <div className="cg-galaxy-band" />
         <div className="cg-pov-warp-layer" />
         <span className="cg-meteor" />
 
-        {/* Self-Spinning Saturn with Tilted Rings (Upper Right) */}
-        <div className="cg-planet-drift pointer-events-none absolute top-7 right-[5%] hidden md:block">
-          <div className="relative flex h-24 w-24 items-center justify-center">
-            <div className="h-20 w-20 overflow-hidden rounded-full shadow-2xl shadow-amber-500/25">
-              <div className="cg-planet-surface-saturn" />
-            </div>
-            <div className="pointer-events-none absolute h-7 w-36 -rotate-18 rounded-full border-[3px] border-amber-200/55 shadow-[0_0_14px_rgba(253,230,138,0.25)]" />
-          </div>
+        {/* Realistic 3D Jupiter with Great Red Spot (Upper Right) */}
+        <div className="pointer-events-none absolute top-7 right-[5%] hidden md:block">
+          <RealisticJupiter size={124} />
         </div>
 
-        {/* Self-Spinning Jupiter Gas Giant (Lower Left) */}
-        <div
-          className="cg-planet-drift pointer-events-none absolute bottom-10 left-[4%] hidden h-16 w-16 overflow-hidden rounded-full shadow-2xl shadow-orange-900/40 lg:block"
-          style={{ animationDelay: '-3.5s' }}
-        >
-          <div className="cg-planet-surface-jupiter" />
+        {/* Realistic 3D Jupiter Distant View (Lower Left) */}
+        <div className="pointer-events-none absolute bottom-10 left-[4%] hidden lg:block">
+          <RealisticJupiter size={78} />
         </div>
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
@@ -457,30 +453,23 @@ export default function App() {
                           <h3 className="truncate text-base font-bold text-[#0B0F19] transition group-hover:text-amber-700">
                             {c.name}
                           </h3>
-                          <p className="text-xs font-medium text-slate-500">{c.location}, Nepal</p>
+                          <p className="truncate text-xs font-medium text-slate-500">{c.role}</p>
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center justify-between text-[11px]">
-                        <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-800">
-                          {c.badge}
-                        </span>
-                        <span className="font-medium text-slate-400">{c.responseTime}</span>
-                      </div>
+                      <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">{c.bio}</p>
 
                       {availabilityText && (
-                        <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200/90 bg-emerald-50/90 px-3 py-1.5 text-[11px] font-bold text-emerald-800">
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-                          <span className="truncate">Available: {availabilityText}</span>
-                        </div>
+                        <p className="mt-2.5 text-[11px] font-semibold text-amber-800">
+                          Available: {availabilityText}
+                        </p>
                       )}
 
-                      <p className="mt-3.5 text-sm leading-snug font-bold text-slate-900">{c.role}</p>
                       <div className="mt-3 flex flex-wrap gap-1.5">
-                        {c.skills.map((skill) => (
+                        {c.skills.slice(0, 3).map((skill) => (
                           <span
                             key={skill}
-                            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                            className="rounded-lg bg-stone-200/75 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
                           >
                             {skill}
                           </span>
@@ -488,19 +477,16 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="mt-6 border-t border-stone-200/80 pt-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-slate-500">
-                          <span className="text-amber-500">★</span>{' '}
-                          <strong className="text-slate-900">{c.rating}</strong> ({c.reviews})
-                        </span>
+                    <div className="mt-5 flex items-center justify-between border-t border-stone-200/80 pt-4">
+                      <div>
+                        <span className="block text-[10px] font-bold text-slate-400 uppercase">Rate</span>
                         <span className="font-display text-sm font-bold text-[#0B0F19]">{c.rate}</span>
                       </div>
                       <button
                         onClick={() => setSelectedCreator(c)}
-                        className="cg-btn-fancy mt-3.5 w-full rounded-xl bg-[#050712] py-2.5 font-display text-xs font-bold text-white group-hover:bg-amber-400 group-hover:text-[#050712]"
+                        className="cg-btn-fancy rounded-xl bg-[#050712] px-3.5 py-2 font-display text-xs font-bold text-amber-300 hover:bg-amber-400 hover:text-[#050712]"
                       >
-                        View Profile &amp; Book
+                        View &amp; Book
                       </button>
                     </div>
                   </div>
@@ -509,53 +495,32 @@ export default function App() {
             </div>
           </div>
         ) : (
-          <div key="jobs-grid" className="mt-8 grid gap-6 md:grid-cols-3">
-            {allJobs.map((job, index) => {
-              const shootDateLabel = formatDateLabel(job.shootDate);
+          <div className="mt-8 grid gap-5 md:grid-cols-2">
+            {allJobs.map((job) => {
+              const shootLabel = formatDateLabel(job.shootDate);
               return (
                 <div
                   key={job.id}
-                  style={{ animationDelay: `${Math.min(index * 55, 360)}ms` }}
-                  className="cg-card-enter group flex flex-col justify-between overflow-hidden rounded-3xl border border-stone-200/90 bg-[#FAF8F4] shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-amber-500 hover:bg-white hover:shadow-xl hover:shadow-stone-300/60"
+                  className="flex flex-col justify-between rounded-3xl border border-stone-200/90 bg-[#FAF8F4] p-6 shadow-sm transition hover:border-amber-500 hover:bg-white hover:shadow-lg"
                 >
                   <div>
-                    {job.coverUrl && (
-                      <div className="overflow-hidden">
-                        <img
-                          src={job.coverUrl}
-                          alt={job.title}
-                          className="h-44 w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      </div>
-                    )}
-                    <div className="p-6 pb-0">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="rounded-full bg-amber-500/15 px-3 py-1 font-bold text-amber-800">
-                          {job.tag}
-                        </span>
-                        <span className="font-medium text-slate-400">{job.posted}</span>
-                      </div>
-
-                      {shootDateLabel && (
-                        <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-amber-300/70 bg-amber-100/70 px-3 py-1.5 text-[11px] font-bold text-amber-950">
-                          <span className="h-2 w-2 rounded-full bg-amber-600" />
-                          Needed: {shootDateLabel}
-                        </div>
-                      )}
-
-                      <h3 className="mt-3.5 text-lg leading-snug font-bold text-[#0B0F19]">
-                        {job.title}
-                      </h3>
-                      <p className="mt-2 text-xs font-medium text-slate-500">
-                        Posted by <span className="font-bold text-slate-700">{job.creator}</span>
-                      </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-800">
+                        {job.tag}
+                      </span>
+                      <span className="text-xs font-medium text-slate-400">{job.posted}</span>
                     </div>
+                    <h3 className="mt-3 text-lg font-bold text-[#0B0F19]">{job.title}</h3>
+                    <p className="mt-1 text-xs font-medium text-slate-500">
+                      Posted by <span className="font-bold text-slate-700">{job.creator}</span>
+                      {shootLabel ? ` • Shoot: ${shootLabel}` : ''}
+                    </p>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-between border-t border-stone-200/80 p-6 pt-4">
+                  <div className="mt-5 flex items-center justify-between border-t border-stone-200/80 pt-4">
                     <div>
-                      <p className="text-[11px] font-semibold text-slate-400">Job Budget</p>
-                      <span className="font-display text-base font-bold text-amber-700">{job.budget}</span>
+                      <span className="block text-[10px] font-bold text-slate-400 uppercase">Budget</span>
+                      <span className="font-display text-sm font-bold text-[#0B0F19]">{job.budget}</span>
                     </div>
                     <button
                       onClick={() =>
@@ -597,22 +562,20 @@ export default function App() {
                 {
                   step: '02',
                   title: 'Book & Negotiate Directly',
-                  desc: 'Send a shoot date and NPR offer directly to talent or creators—no middlemen or hidden delays.',
+                  desc: 'Pick talent or apply to a creator gig, agree on deliverables and rates directly, and lock in your schedule.',
                 },
                 {
                   step: '03',
-                  title: 'Get Paid in NPR',
-                  desc: 'Complete your shoot or edit and settle payments locally via eSewa, Khalti, Fonepay, or bank transfer.',
+                  title: 'Deliver & Get Paid in NPR',
+                  desc: 'Complete edits or shoots smoothly with direct payouts in NPR and zero platform cut.',
                 },
               ].map((item) => (
                 <div
                   key={item.step}
-                  className="rounded-2xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur-xs transition duration-300 hover:-translate-y-1 hover:border-amber-400/45 hover:bg-white/[0.09]"
+                  className="rounded-2xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur-md"
                 >
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 font-display text-sm font-bold text-[#050712]">
-                    {item.step}
-                  </span>
-                  <h3 className="mt-4 text-lg font-bold">{item.title}</h3>
+                  <span className="font-display text-xs font-bold text-amber-400">{item.step}</span>
+                  <h3 className="mt-2 text-lg font-bold text-white">{item.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-300">{item.desc}</p>
                 </div>
               ))}
@@ -621,63 +584,51 @@ export default function App() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="relative border-t border-stone-200 bg-[#FAF8F4] py-10 text-center text-xs text-slate-500">
-        <p className="font-display text-sm font-bold text-[#0B0F19]">
-          Creators <span className="text-amber-600">Ghar</span>
-        </p>
-        <p className="mt-1.5">
-          © {new Date().getFullYear()} Creators Ghar •{' '}
-          <a
-            href={MRXETRI_YOUTUBE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-amber-700 hover:underline"
-          >
-            MrXetri on YouTube
-          </a>
-        </p>
-      </footer>
+      {/* Modals */}
+      {selectedCreator && (
+        <CreatorModal
+          creator={selectedCreator}
+          onClose={() => setSelectedCreator(null)}
+          onHire={(target) => {
+            setSelectedCreator(null);
+            setHireTarget(target);
+          }}
+        />
+      )}
 
-      <CreatorModal
-        creator={selectedCreator}
-        onClose={() => setSelectedCreator(null)}
-        onHire={(creatorToHire) => {
-          setSelectedCreator(null);
-          setHireTarget(creatorToHire);
-        }}
-      />
-      <HireModal
-        freelancer={hireTarget}
-        onClose={() => setHireTarget(null)}
-      />
-      <PostJobModal
-        isOpen={postJobOpen}
-        defaultCreatorName={currentUser?.name || ''}
-        onClose={() => setPostJobOpen(false)}
-        onJobPosted={() => {
-          fetchJobs();
-          setActiveTab('jobs');
-        }}
-      />
-      <JoinModal
-        role={joinModalRole}
-        submitted={formSubmitted}
-        onClose={() => setJoinModalRole(null)}
-        onSubmit={(e, mediaData = {}) => {
-          e.preventDefault();
-          const nameInput = e.target.querySelector('input[type="text"]')?.value || 'Member';
-          const userObj = {
-            name: nameInput,
-            role: joinModalRole === 'Login' ? 'Verified Member' : joinModalRole,
-            avatarUrl: mediaData.avatarUrl || null,
-          };
-          localStorage.setItem('cg_current_user', JSON.stringify(userObj));
-          setCurrentUser(userObj);
-          setFormSubmitted(true);
-          fetchProfiles();
-        }}
-      />
+      {hireTarget && (
+        <HireModal
+          target={hireTarget}
+          onClose={() => setHireTarget(null)}
+        />
+      )}
+
+      {postJobOpen && (
+        <PostJobModal
+          currentUser={currentUser}
+          onClose={() => setPostJobOpen(false)}
+          onJobPosted={() => {
+            setPostJobOpen(false);
+            fetchJobs();
+          }}
+        />
+      )}
+
+      {joinModalRole && (
+        <JoinModal
+          role={joinModalRole}
+          formSubmitted={formSubmitted}
+          setFormSubmitted={setFormSubmitted}
+          onClose={() => setJoinModalRole(null)}
+          onSuccess={(user) => {
+            if (user) {
+              setCurrentUser(user);
+              localStorage.setItem('cg_current_user', JSON.stringify(user));
+            }
+            fetchProfiles();
+          }}
+        />
+      )}
     </div>
   );
 }
