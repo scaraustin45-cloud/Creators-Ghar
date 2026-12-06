@@ -5,9 +5,11 @@ import { supabase } from './lib/supabaseClient';
 
 const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=l_Yd_oGn8ZucyuDY';
 
-// Optional: paste your own real photo URLs here to display in the left/right hero cards
-const FREELANCER_PORTRAIT_URL = '';
-const CREATOR_PORTRAIT_URL = '';
+// Drop your real photos in public/ (e.g. '/freelancer.jpg' and '/creator.jpg') or paste URLs here
+const FREELANCER_PHOTO_URL ='/freelancer.jpg';
+  'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=700&q=80';
+const CREATOR_PHOTO_URL ='/creator.jpg';
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=80';
 
 function formatDateLabel(dateStr) {
   if (!dateStr) return null;
@@ -142,18 +144,19 @@ export default function App() {
         style={{ width: `${scrollProgress}%` }}
       />
 
-      {/* Top Space POV Header */}
-      <header className="cg-space-canvas sticky top-0 z-30 overflow-hidden border-b border-amber-400/20 text-white shadow-xl shadow-black/30">
+      {/* Full-Edge Space & Galaxy Header */}
+      <header className="cg-space-canvas sticky top-0 z-30 w-full overflow-hidden border-b border-amber-300/20 text-white shadow-xl shadow-black/35">
+        <div className="cg-galaxy-band" />
         <div className="cg-pov-warp-layer" />
-        <div className="cg-planet-orbit pointer-events-none absolute top-1.5 right-[30%] hidden h-9 w-9 rounded-full bg-gradient-to-br from-amber-200 via-orange-500 to-indigo-950 opacity-80 shadow-inner sm:block" />
 
-        <div className="relative mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <a href="#" className="group flex items-center gap-3">
+        <div className="relative flex w-full items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
+          {/* Far Left Corner: Creators Ghar */}
+          <a href="#" className="group flex shrink-0 items-center gap-3">
             <span className="cg-btn-fancy flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 font-display text-base font-bold text-[#050712] shadow-lg shadow-amber-500/30">
               CG
             </span>
             <div className="leading-none">
-              <span className="font-display text-xl font-bold tracking-tight text-white">
+              <span className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
                 Creators <span className="text-amber-400">Ghar</span>
               </span>
               <span className="mt-0.5 block text-[10px] font-bold tracking-widest text-amber-200/80 uppercase">
@@ -162,6 +165,7 @@ export default function App() {
             </div>
           </a>
 
+          {/* Center Nav */}
           <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-200 lg:flex">
             <a href="#marketplace" className="transition hover:text-amber-300">Browse Talent</a>
             <a
@@ -174,21 +178,8 @@ export default function App() {
             <a href="#how-it-works" className="transition hover:text-amber-300">How It Works</a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Direct MrXetri YouTube Button */}
-            <a
-              href={MRXETRI_YOUTUBE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open MrXetri on YouTube"
-              className="cg-btn-fancy inline-flex items-center gap-2 rounded-xl border border-rose-400/40 bg-rose-600/90 px-3 py-2.5 text-xs font-bold text-white shadow-md shadow-rose-600/25 hover:bg-rose-500 sm:text-sm"
-            >
-              <svg className="h-4 w-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-              </svg>
-              <span className="hidden md:inline">MrXetri</span>
-            </a>
-
+          {/* Far Right Corner: MrXetri YouTube + Post a Job + Profile/Auth */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <button
               onClick={() => setPostJobOpen(true)}
               className="cg-btn-fancy rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-3.5 py-2.5 font-display text-xs font-bold text-[#050712] shadow-md shadow-amber-500/25 sm:text-sm"
@@ -198,15 +189,15 @@ export default function App() {
 
             {currentUser ? (
               <>
-                <div className="flex items-center gap-2.5 rounded-full border border-amber-300/30 bg-white/10 py-1 pr-3.5 pl-1.5 backdrop-blur-md">
+                <div className="hidden items-center gap-2 rounded-full border border-amber-300/30 bg-white/10 py-1 pr-3 pl-1.5 backdrop-blur-md sm:flex">
                   {currentUser.avatarUrl ? (
                     <img
                       src={currentUser.avatarUrl}
                       alt={currentUser.name}
-                      className="h-8 w-8 rounded-full object-cover ring-2 ring-amber-400/70"
+                      className="h-7 w-7 rounded-full object-cover ring-2 ring-amber-400/70"
                     />
                   ) : (
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 font-display text-xs font-bold text-[#050712]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 font-display text-xs font-bold text-[#050712]">
                       {currentUser.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
                     </span>
                   )}
@@ -225,103 +216,108 @@ export default function App() {
             ) : (
               <button
                 onClick={() => openJoin('Login')}
-                className="cg-btn-fancy rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md hover:border-amber-300/60 sm:text-sm"
+                className="cg-btn-fancy hidden rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md hover:border-amber-300/60 md:inline-block sm:text-sm"
               >
                 Log In
               </button>
             )}
+
+            {/* MrXetri YouTube Icon Button pinned on far right */}
+            <a
+              href={MRXETRI_YOUTUBE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open MrXetri on YouTube"
+              className="cg-btn-fancy inline-flex items-center gap-2 rounded-xl border border-rose-400/45 bg-rose-600 px-3 py-2.5 text-xs font-bold text-white shadow-md shadow-rose-600/30 hover:bg-rose-500 sm:text-sm"
+            >
+              <svg className="h-4 w-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+              </svg>
+              <span className="hidden sm:inline">MrXetri</span>
+            </a>
           </div>
         </div>
       </header>
 
-      {/* Main Dark Space POV Hero + Left/Right Portrait CTAs */}
+      {/* Main Space & Galaxy Hero with Rotating Saturn & Jupiter */}
       <section className="cg-space-canvas relative overflow-hidden pt-12 pb-20 text-white sm:pt-16 sm:pb-24">
+        <div className="cg-galaxy-band" />
         <div className="cg-pov-warp-layer" />
-        <div className="pointer-events-none absolute -top-28 left-1/2 h-[24rem] w-[54rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-indigo-500/15 blur-3xl" />
         <span className="cg-meteor" />
 
-        {/* Ringed Planet (Upper Right) */}
-        <div className="cg-planet-orbit pointer-events-none absolute top-8 right-[6%] hidden md:block">
-          <div className="relative h-20 w-20 rounded-full bg-gradient-to-br from-amber-200 via-orange-500 to-slate-950 shadow-2xl shadow-amber-500/20">
-            <div className="absolute top-1/2 -left-5 h-5 w-30 -translate-y-1/2 -rotate-12 rounded-full border-2 border-amber-300/45" />
+        {/* Self-Spinning Saturn with Tilted Rings (Upper Right) */}
+        <div className="cg-planet-drift pointer-events-none absolute top-7 right-[5%] hidden md:block">
+          <div className="relative flex h-24 w-24 items-center justify-center">
+            <div className="h-20 w-20 overflow-hidden rounded-full shadow-2xl shadow-amber-500/25">
+              <div className="cg-planet-surface-saturn" />
+            </div>
+            <div className="pointer-events-none absolute h-7 w-36 -rotate-18 rounded-full border-[3px] border-amber-200/55 shadow-[0_0_14px_rgba(253,230,138,0.25)]" />
           </div>
         </div>
 
-        {/* Distant Planet (Lower Left) */}
+        {/* Self-Spinning Jupiter Gas Giant (Lower Left) */}
         <div
-          className="cg-planet-orbit pointer-events-none absolute bottom-10 left-[5%] hidden h-12 w-12 rounded-full bg-gradient-to-tr from-slate-950 via-amber-500/75 to-amber-100 opacity-75 lg:block"
-          style={{ animationDelay: '-4s' }}
-        />
+          className="cg-planet-drift pointer-events-none absolute bottom-10 left-[4%] hidden h-16 w-16 overflow-hidden rounded-full shadow-2xl shadow-orange-900/40 lg:block"
+          style={{ animationDelay: '-3.5s' }}
+        >
+          <div className="cg-planet-surface-jupiter" />
+        </div>
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="grid items-center gap-8 lg:grid-cols-12">
-            {/* Left Side: Join as Freelancer + Portrait Frame */}
-            <div className="order-2 flex flex-col items-center justify-center rounded-3xl border border-amber-300/20 bg-white/[0.04] p-5 text-center backdrop-blur-md lg:order-1 lg:col-span-3">
-              <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-amber-500/25 via-slate-900 to-slate-950">
-                {FREELANCER_PORTRAIT_URL ? (
-                  <img
-                    src={FREELANCER_PORTRAIT_URL}
-                    alt="Freelance creators"
-                    className="h-full w-full object-cover object-top"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 px-3">
-                    <div className="flex -space-x-3">
-                      <span className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-amber-300/60 bg-gradient-to-br from-amber-400 to-orange-600 font-display text-lg font-bold text-[#050712] shadow-lg">
-                        ED
-                      </span>
-                      <span className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-white/40 bg-gradient-to-br from-slate-700 to-slate-900 font-display text-lg font-bold text-amber-300 shadow-lg">
-                        CM
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-semibold text-amber-200/80">
-                      Editors • Cameramen • Designers
-                    </span>
-                  </div>
-                )}
+          <div className="grid items-center gap-8 lg:grid-cols-12 xl:gap-12">
+            {/* Left Side: Bigger Freelancer Card + Photo + More Distance */}
+            <div className="order-2 flex flex-col items-center justify-center rounded-3xl border border-amber-300/25 bg-white/[0.05] p-6 text-center shadow-2xl backdrop-blur-md lg:order-1 lg:col-span-3 lg:mr-2">
+              <div className="relative h-56 w-full overflow-hidden rounded-2xl border border-white/15 bg-slate-900">
+                <img
+                  src={FREELANCER_PHOTO_URL}
+                  alt="Nepali freelance editor and creator"
+                  className="h-full w-full object-cover object-top transition duration-500 hover:scale-105"
+                />
               </div>
-              <p className="mt-4 text-xs font-bold tracking-wider text-amber-300 uppercase">For Talent &amp; Crew</p>
+              <p className="mt-4 text-xs font-bold tracking-wider text-amber-300 uppercase">
+                Editors • Cameramen • Designers
+              </p>
               <button
                 onClick={() => openJoin('Freelancer')}
-                className="cg-btn-fancy mt-2.5 w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-3.5 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25"
+                className="cg-btn-fancy mt-3 w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-6 py-4 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/30 sm:text-base"
               >
                 Join as Freelancer
               </button>
             </div>
 
-            {/* Center Column: Catchy Lines + Search */}
-            <div className="order-1 text-center lg:order-2 lg:col-span-6">
+            {/* Center Column: Clear Website Purpose + Search */}
+            <div className="order-1 text-center lg:order-2 lg:col-span-6 lg:px-2">
               <div className="inline-flex items-center gap-1 rounded-full border border-amber-300/25 bg-white/5 p-1 backdrop-blur-md">
                 <button
                   onClick={() => setHeroMode('freelancer')}
                   className={`cg-btn-fancy rounded-full px-4 py-1.5 text-xs font-bold ${heroMode === 'freelancer' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-[#050712]' : 'text-slate-300 hover:text-white'}`}
                 >
-                  Freelancer Mode
+                  Find Work
                 </button>
                 <button
                   onClick={() => setHeroMode('creator')}
                   className={`cg-btn-fancy rounded-full px-4 py-1.5 text-xs font-bold ${heroMode === 'creator' ? 'bg-[#F6F4EF] text-[#050712]' : 'text-slate-300 hover:text-white'}`}
                 >
-                  Creator Mode
+                  Hire Talent
                 </button>
               </div>
 
-              <h1 className="mt-6 text-4xl leading-[1.05] font-bold text-white sm:text-5xl xl:text-6xl">
-                Real Shoots. Real Dates.{' '}
+              <h1 className="mt-6 text-4xl leading-[1.08] font-bold text-white sm:text-5xl xl:text-[3.35rem]">
+                Hire Video Editors, Cameramen &amp;{' '}
                 <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-amber-200 bg-clip-text text-transparent">
-                  Direct NPR Deals.
+                  Creators in Nepal
                 </span>
               </h1>
 
-              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
                 {heroMode === 'freelancer'
-                  ? 'Lock in your open shoot dates, set your NPR rate, and get booked directly by Nepali creators—zero middleman cut.'
-                  : 'Find editors, cameramen, and thumbnail pros ready on your exact shoot date—negotiate in NPR and move fast.'}
+                  ? 'Creators Ghar connects Nepali editors, camera crew, and designers directly with YouTubers and brands—post your open dates and get paid in NPR.'
+                  : 'Creators Ghar helps YouTubers and brands find, book, and negotiate directly with Nepali editors, cameramen, and thumbnail artists for shoots.'}
               </p>
 
               {/* Search Bar */}
               <div className="mx-auto mt-7 max-w-xl">
-                <div className="flex flex-col gap-2 rounded-2xl border border-amber-300/25 bg-[#FAF8F4] p-2 shadow-2xl shadow-black/50 transition focus-within:ring-4 focus-within:ring-amber-400/35 sm:flex-row">
+                <div className="flex flex-col gap-2 rounded-2xl border border-amber-300/30 bg-[#FAF8F4] p-2 shadow-2xl shadow-black/50 transition focus-within:ring-4 focus-within:ring-amber-400/35 sm:flex-row">
                   <input
                     type="text"
                     value={searchQuery}
@@ -337,8 +333,8 @@ export default function App() {
                   </a>
                 </div>
 
-                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
-                  <span className="font-semibold text-amber-200/80">Trending:</span>
+                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
+                  <span className="font-semibold text-amber-200/85">Popular:</span>
                   {['Cameraman', 'Premiere Pro', 'YouTube Thumbnails', 'Drone Operator'].map((tag) => (
                     <button
                       key={tag}
@@ -352,30 +348,21 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right Side: Join as Creator + Portrait Frame */}
-            <div className="order-3 flex flex-col items-center justify-center rounded-3xl border border-amber-300/20 bg-white/[0.04] p-5 text-center backdrop-blur-md lg:col-span-3">
-              <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-b from-orange-500/25 via-slate-900 to-slate-950">
-                {CREATOR_PORTRAIT_URL ? (
-                  <img
-                    src={CREATOR_PORTRAIT_URL}
-                    alt="Content creators"
-                    className="h-full w-full object-cover object-top"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 px-3">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-amber-300/60 bg-gradient-to-br from-orange-500 to-amber-400 font-display text-lg font-bold text-[#050712] shadow-lg">
-                      REC
-                    </span>
-                    <span className="text-[11px] font-semibold text-amber-200/80">
-                      YouTubers • Brands • Studios
-                    </span>
-                  </div>
-                )}
+            {/* Right Side: Bigger Creator Card + Photo + More Distance */}
+            <div className="order-3 flex flex-col items-center justify-center rounded-3xl border border-amber-300/25 bg-white/[0.05] p-6 text-center shadow-2xl backdrop-blur-md lg:order-3 lg:col-span-3 lg:ml-2">
+              <div className="relative h-56 w-full overflow-hidden rounded-2xl border border-white/15 bg-slate-900">
+                <img
+                  src={CREATOR_PHOTO_URL}
+                  alt="Content creator and studio director"
+                  className="h-full w-full object-cover object-top transition duration-500 hover:scale-105"
+                />
               </div>
-              <p className="mt-4 text-xs font-bold tracking-wider text-amber-300 uppercase">For Channels &amp; Brands</p>
+              <p className="mt-4 text-xs font-bold tracking-wider text-amber-300 uppercase">
+                YouTubers • Brands • Studios
+              </p>
               <button
                 onClick={() => openJoin('Creator')}
-                className="cg-btn-fancy mt-2.5 w-full rounded-2xl border border-amber-300/50 bg-[#F6F4EF] px-5 py-3.5 font-display text-sm font-bold text-[#050712] shadow-lg hover:bg-amber-300"
+                className="cg-btn-fancy mt-3 w-full rounded-2xl border border-amber-300/50 bg-[#F6F4EF] px-6 py-4 font-display text-sm font-bold text-[#050712] shadow-lg hover:bg-amber-300 sm:text-base"
               >
                 Join as Creator
               </button>
@@ -596,6 +583,7 @@ export default function App() {
       {/* How It Works */}
       <section id="how-it-works" className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="cg-space-canvas relative overflow-hidden rounded-3xl p-8 text-white shadow-2xl sm:p-12">
+          <div className="cg-galaxy-band" />
           <div className="cg-pov-warp-layer" />
           <div className="relative">
             <span className="text-xs font-extrabold tracking-widest text-amber-400 uppercase">Simple Workflow</span>
