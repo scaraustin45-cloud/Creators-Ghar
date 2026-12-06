@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
 import { CreatorModal, HireModal, JoinModal, PostJobModal } from './components/Modals';
 import { supabase } from './lib/supabaseClient';
-import RealisticJupiter from './components/RealisticJupiter';
+import RealisticSaturn from './components/RealisticSaturn';
 
 const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
 
@@ -240,21 +240,18 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Space & Galaxy Hero with Realistic 3D Jupiter */}
+      {/* Main Space & Galaxy Hero with Realistic 3D Saturn */}
       <section className="cg-space-canvas relative overflow-hidden pt-12 pb-20 text-white sm:pt-16 sm:pb-24">
         <div className="cg-galaxy-band" />
         <div className="cg-pov-warp-layer" />
         <span className="cg-meteor" />
 
-        {/* Realistic 3D Jupiter with Great Red Spot (Upper Right) */}
-        <div className="pointer-events-none absolute top-7 right-[5%] hidden md:block">
-          <RealisticJupiter size={124} />
-        </div>
+        {/* Realistic 3D Saturn with Cassini Rings (Upper Right) */}
+     <div className="pointer-events-none absolute top-4 right-[3%] hidden md:block">
+       <RealisticSaturn size={96} />
+     </div>
 
-        {/* Realistic 3D Jupiter Distant View (Lower Left) */}
-        <div className="pointer-events-none absolute bottom-10 left-[4%] hidden lg:block">
-          <RealisticJupiter size={78} />
-        </div>
+        
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid items-center gap-8 lg:grid-cols-12 xl:gap-12">
