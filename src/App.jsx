@@ -7,10 +7,7 @@ const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=l_Yd_oGn8ZucyuDY';
 
 // Drop your real photos in public/ (e.g. '/freelancer.jpg' and '/creator.jpg') or paste URLs here
 const FREELANCER_PHOTO_URL ='/freelancer.jpg';
-  'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=700&q=80';
 const CREATOR_PHOTO_URL ='/creator.jpg';
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=80';
-
 function formatDateLabel(dateStr) {
   if (!dateStr) return null;
   const parsed = new Date(`${dateStr}T00:00:00`);
