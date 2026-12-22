@@ -138,15 +138,16 @@ export function HireModal({ freelancer, onClose }) {
     setErrorMsg('');
 
     const { error } = await supabase.from('inquiries').insert([
-      {
-        freelancer_name: freelancer.name,
-        client_name: clientName,
-        client_contact: clientContact,
-        proposed_date: proposedDate || null,
-        offered_budget: offeredBudget || null,
-        project_details: projectDetails,
-      },
-    ]);
+  {
+    freelancer_name: freelancer.name,
+    client_name: clientName,
+    client_contact: clientContact,
+    proposed_date: proposedDate || null,
+    offered_budget: offeredBudget || null,
+    project_details: projectDetails,
+    status: 'pending',
+  },
+]);
 
     setSending(false);
     if (error) {
