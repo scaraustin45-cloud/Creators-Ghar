@@ -14,7 +14,7 @@ export function CursorFX() {
     let x = -100, y = -100, rx = x, ry = y, frame, held;
     const move = (e) => {
       x = e.clientX; y = e.clientY;
-      const btn = e.target.closest('.btn, .join'), card = e.target.closest('.people article');
+      const btn = e.target.closest('.btn, .join'), card = e.target.closest('.people article, .tiles button');
       if (held && held !== btn) held.style.translate = '';
       held = btn;
       if (btn) { const r = btn.getBoundingClientRect(); btn.style.translate = `${(x - r.left - r.width / 2) * 0.15}px ${(y - r.top - r.height / 2) * 0.25}px`; }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import HouseNetwork from './HouseNetwork';
-import { BranchHeading, CursorFX, Split, ThemePicker } from './Effects';
+import { BranchHeading, CursorFX, Split } from './Effects';
 
 const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
+const ART = [['M3 6h12v12H3zM15 10l6-3v10l-6-3', 'Cuts that keep people watching'], ['M3 5h18v14H3zM10 9l5 3-5 3z', 'Earn the click honestly'], ['M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', 'Brands, posters and posts'], ['M3 17c4 0 4-10 9-10s5 10 9 10M3 17h.1M21 17h.1M12 7h.1', 'Make ideas move'], ['M4 5h16v11H9l-5 4zM8 9h8M8 12h5', 'Plan, post and reply'], ['M3 7h4l2-2h6l2 2h4v12H3zM12 16a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7', 'Shoots, drones and events'], ['M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4', 'Words before the camera rolls'], ['M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16', 'Sites for your channel']];
 const NEXT = { pending: [['Accept', 'accepted'], ['Reject', 'rejected']], accepted: [['Mark delivered', 'delivered']], delivered: [['Complete and rate 5★', 'completed', 5]] };
 
 export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, deals, tab, setTab, onStatus, onView, onApply }) {
@@ -23,13 +24,14 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
       <main>
         <section className="hero wrap">
           <div>
-            <h1 aria-label="Your Talent. Your Opportunities. One Ghar."><Split text="Your Talent. Your Opportunities. One Ghar." /></h1>
+            <h1 aria-label="Show your work to creators and get hired."><Split text="Show your work to creators and get hired." /></h1>
             <p>Discover talented freelancers, connect with creators, and turn your creative ideas into reality.</p>
             <div className="row">{[['Creator', 'Hire talent for your project'], ['Freelancer', 'Find work and get paid']].map(([role, line]) => <button key={role} className="join" onClick={() => onJoin(role)}><span><b>Join as {role}</b><small>{line}</small></span><i>↗</i></button>)}</div>
-            <small>Where Creators Meet Talent. Built in Nepal, priced in NPR.</small>
           </div>
           <HouseNetwork />
         </section>
+
+        <div className="ticker" aria-hidden="true"><div>{[...CATS, ...CATS].map(([name], i) => <span key={i}>{name}</span>)}</div></div>
 
         <section id="how" className="wrap how">
           <BranchHeading text="How it works" />
@@ -38,9 +40,9 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
           ))}
         </section>
 
-        <section className="wrap">
+        <section className="wrap craft">
           <h2>Find your craft</h2>
-          <div className="cats">{CATS.map(([name], i) => <button key={name} onClick={() => { setCat(i); go('freelancers'); }}>{name}</button>)}</div>
+          <div className="tiles">{CATS.map(([name], i) => <button key={name} onClick={() => { setCat(i); go('freelancers'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ART[i][0]} /></svg><b>{name}</b><span>{ART[i][1]}</span></button>)}</div>
         </section>
 
         <section id="marketplace" className="wrap">
@@ -95,7 +97,6 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
       </main>
 
       <button className="btn fab" onClick={onPostJob}>+ Post a job</button>
-      <ThemePicker />
       <CursorFX />
     </>
   );
