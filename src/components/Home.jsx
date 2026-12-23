@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import HouseNetwork from './HouseNetwork';
+import { BranchHeading, CursorFX, Split, ThemePicker } from './Effects';
 
 const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
 const NEXT = { pending: [['Accept', 'accepted'], ['Reject', 'rejected']], accepted: [['Mark delivered', 'delivered']], delivered: [['Complete and rate 5★', 'completed', 5]] };
@@ -15,24 +16,23 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
         <a href="#" className="brand">Creators <b>Ghar</b></a>
         <nav><a href="#marketplace" onClick={() => setTab('freelancers')}>Talent</a><a href="#marketplace" onClick={() => setTab('jobs')}>Opportunities</a><a href="#how">How it works</a><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
         <div className="actions">
-          {user ? (<><span className="who">{user.name}</span><button className="link" onClick={() => go('bookings')}>Dashboard</button><button className="link" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
-          <button className="btn small" onClick={onPostJob}>Post a job</button>
+          {user ? (<><span className="who" title={user.name}><i>{user.name[0].toUpperCase()}</i>{user.name}</span><button className="link" onClick={() => go('bookings')}>My dashboard</button><button className="link" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
         </div>
       </header>
 
       <main>
         <section className="hero wrap">
           <div>
-            <h1>Your Talent. Your Opportunities. One Ghar.</h1>
+            <h1 aria-label="Your Talent. Your Opportunities. One Ghar."><Split text="Your Talent. Your Opportunities. One Ghar." /></h1>
             <p>Discover talented freelancers, connect with creators, and turn your creative ideas into reality.</p>
-            <div className="row"><button className="btn" onClick={() => onJoin('Creator')}>Join as Creator</button><button className="btn ghost" onClick={() => onJoin('Freelancer')}>Join as Freelancer</button></div>
+            <div className="row">{[['Creator', 'Hire talent for your project'], ['Freelancer', 'Find work and get paid']].map(([role, line]) => <button key={role} className="join" onClick={() => onJoin(role)}><span><b>Join as {role}</b><small>{line}</small></span><i>↗</i></button>)}</div>
             <small>Where Creators Meet Talent. Built in Nepal, priced in NPR.</small>
           </div>
           <HouseNetwork />
         </section>
 
         <section id="how" className="wrap how">
-          <h2>How it works</h2>
+          <BranchHeading text="How it works" />
           {[['For creators', ['Create an account', 'Post your project', 'Discover and hire freelancers', 'Receive completed work']], ['For freelancers', ['Create your profile', 'Discover available projects', 'Apply for opportunities', 'Deliver work and earn money']]].map(([who, steps]) => (
             <div key={who}><h3>{who}</h3><ol>{steps.map((s) => <li key={s}>{s}</li>)}</ol></div>
           ))}
@@ -46,6 +46,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
         <section id="marketplace" className="wrap">
           <div className="head">
             <h2>{tab === 'jobs' ? 'Featured opportunities' : tab === 'bookings' ? 'Your bookings' : 'Talent'}</h2>
+            {tab === 'jobs' && <button className="btn small" onClick={onPostJob}>Post a job</button>}
             <div className="tabs">{[['freelancers', 'Freelancers'], ['jobs', 'Jobs'], ['bookings', 'Bookings']].map(([k, label]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
           </div>
 
@@ -92,6 +93,10 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
           <div className="row"><button className="btn" onClick={() => onJoin('Freelancer')}>Join Creators Ghar</button><button className="btn ghost" onClick={() => go('jobs')}>Explore Opportunities</button></div>
         </section>
       </main>
+
+      <button className="btn fab" onClick={onPostJob}>+ Post a job</button>
+      <ThemePicker />
+      <CursorFX />
     </>
   );
 }
