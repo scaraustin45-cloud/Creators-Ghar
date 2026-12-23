@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import HouseNetwork from './HouseNetwork';
+
+const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
+const NEXT = { pending: [['Accept', 'accepted'], ['Reject', 'rejected']], accepted: [['Mark delivered', 'delivered']], delivered: [['Complete and rate 5★', 'completed', 5]] };
+
+export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, deals, tab, setTab, onStatus, onView, onApply }) {
+  const [cat, setCat] = useState(null);
+  const talent = cat === null ? creators : creators.filter((c) => CATS[cat][1].test([c.role, c.category, ...(c.skills || [])].join(' ')));
+  const go = (next) => { setTab(next); document.getElementById('marketplace')?.scrollIntoView(); };
+
+  return (
+    <>
+      <header className="bar">
+        <a href="#" className="brand">Creators <b>Ghar</b></a>
+        <nav><a href="#marketplace" onClick={() => setTab('freelancers')}>Talent</a><a href="#marketplace" onClick={() => setTab('jobs')}>Opportunities</a><a href="#how">How it works</a><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
+        <div className="actions">
+          {user ? (<><span className="who">{user.name}</span><button className="link" onClick={() => go('bookings')}>Dashboard</button><button className="link" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
+          <button className="btn small" onClick={onPostJob}>Post a job</button>
+        </div>
+      </header>
+
+      <main>
+        <section className="hero wrap">
+          <div>
+            <h1>Your Talent. Your Opportunities. One Ghar.</h1>
+            <p>Discover talented freelancers, connect with creators, and turn your creative ideas into reality.</p>
+            <div className="row"><button className="btn" onClick={() => onJoin('Creator')}>Join as Creator</button><button className="btn ghost" onClick={() => onJoin('Freelancer')}>Join as Freelancer</button></div>
+            <small>Where Creators Meet Talent. Built in Nepal, priced in NPR.</small>
+          </div>
+          <HouseNetwork />
+        </section>
+
+        <section id="how" className="wrap how">
+          <h2>How it works</h2>
+          {[['For creators', ['Create an account', 'Post your project', 'Discover and hire freelancers', 'Receive completed work']], ['For freelancers', ['Create your profile', 'Discover available projects', 'Apply for opportunities', 'Deliver work and earn money']]].map(([who, steps]) => (
+            <div key={who}><h3>{who}</h3><ol>{steps.map((s) => <li key={s}>{s}</li>)}</ol></div>
+          ))}
+        </section>
+
+        <section className="wrap">
+          <h2>Find your craft</h2>
+          <div className="cats">{CATS.map(([name], i) => <button key={name} onClick={() => { setCat(i); go('freelancers'); }}>{name}</button>)}</div>
+        </section>
+
+        <section id="marketplace" className="wrap">
+          <div className="head">
+            <h2>{tab === 'jobs' ? 'Featured opportunities' : tab === 'bookings' ? 'Your bookings' : 'Talent'}</h2>
+            <div className="tabs">{[['freelancers', 'Freelancers'], ['jobs', 'Jobs'], ['bookings', 'Bookings']].map(([k, label]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
+          </div>
+
+          {tab === 'freelancers' && (<>
+            {cat !== null && <button className="link" onClick={() => setCat(null)}>Showing {CATS[cat][0]}. Show everyone</button>}
+            {!talent.length && <p className="empty">No one is listed in this craft yet. <button className="link" onClick={() => onJoin('Freelancer')}>Create the first profile</button></p>}
+            <div className="people">{talent.map((c) => (
+              <article key={c.id}>
+                {c.avatarUrl ? <img src={c.avatarUrl} alt="" /> : <span className="face">{c.name?.[0]}</span>}
+                <h3>{c.name}{!c.isDbProfile && <em>Sample</em>}</h3>
+                <p>{c.role}<br />{c.location}</p>
+                <footer><strong>{c.rate}</strong><button className="btn ghost small" onClick={() => onView(c)}>View and book</button></footer>
+              </article>
+            ))}</div>
+          </>)}
+
+          {tab === 'jobs' && <div className="jobs">{jobs.map((j) => (
+            <article key={j.id}>
+              <div><h3>{j.title}{!String(j.id).startsWith('job-') && <em>Sample</em>}</h3><p>{j.tag}, posted by {j.creator}</p><p>{j.shootDate ? `Shoot date ${j.shootDate}` : 'Flexible date'}</p></div>
+              <strong>{j.budget}</strong>
+              <button className="btn small" onClick={() => onApply(j)}>Apply</button>
+            </article>
+          ))}</div>}
+
+          {tab === 'bookings' && <div className="jobs">
+            {!deals.length && <p className="empty">No bookings to show yet. Private bookings arrive with secure accounts.</p>}
+            {deals.map((d) => (
+              <article key={d.id}>
+                <div><h3>{d.freelancer_name} and {d.client_name}</h3><p>{d.project_details}</p><p>Status: {d.status || 'pending'}</p></div>
+                <strong>{d.offered_budget && `NPR ${d.offered_budget}`}</strong>
+                <span className="row">{(NEXT[d.status || 'pending'] || []).map(([label, status, rating]) => <button key={status} className="btn ghost small" onClick={() => onStatus(d.id, status, rating)}>{label}</button>)}</span>
+              </article>
+            ))}
+          </div>}
+        </section>
+
+        <section className="wrap why">
+          <h2>Why Creators Ghar</h2>
+          <ul>{[['Made for Nepal', 'A marketplace focused on Nepali creators and freelancers.'], ['Direct connections', 'Creators and freelancers talk to each other.'], ['Budgets in NPR', 'Rates and budgets are stated in rupees.'], ['Room to grow', 'New freelancers can list their work and apply.'], ['A creative community', 'Built around people who make things.']].map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ul>
+        </section>
+
+        <section className="cta wrap">
+          <h2>Your Next Big Opportunity Starts Here.</h2>
+          <div className="row"><button className="btn" onClick={() => onJoin('Freelancer')}>Join Creators Ghar</button><button className="btn ghost" onClick={() => go('jobs')}>Explore Opportunities</button></div>
+        </section>
+      </main>
+    </>
+  );
+}
