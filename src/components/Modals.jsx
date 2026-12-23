@@ -45,7 +45,7 @@ export function CreatorModal({ creator, onClose, onHire }) {
                 {creator.badge}
               </span>
               <h3 className="mt-1 text-xl font-bold text-[#0B0F19]">{creator.name}</h3>
-              <p className="text-xs font-medium text-slate-500">{creator.location}, Nepal • {creator.responseTime}</p>
+              <p className="text-xs font-medium text-slate-500">{creator.location}{creator.location === 'Nepal' ? '' : ', Nepal'}{creator.responseTime ? ` • ${creator.responseTime}` : ''}</p>
             </div>
           </div>
           <button

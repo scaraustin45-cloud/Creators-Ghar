@@ -31,6 +31,15 @@ function formatAvailabilityRange(fromStr, toStr) {
   return null;
 }
 
+// The profiles table has no category column, so derive it from the chosen role.
+const categoryFromRole = (role = '') => {
+  if (/video edit/i.test(role)) return 'Video Editing';
+  if (/thumbnail|graphic|design/i.test(role)) return 'Design';
+  if (/script|writ/i.test(role)) return 'Writing';
+  if (/web|app|develop/i.test(role)) return 'Development';
+  return 'Other';
+};
+
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -77,29 +86,31 @@ export default function App() {
   const fetchProfiles = async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, created_at, full_name, role_title, category, location, rate_npr, rating, completed_gigs, bio, skills, available_from, available_to, avatar_url, portfolio_urls')
+      .select('*')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
-      const formatted = data.map((row) => ({
-        id: `db-${row.id}`,
-        name: row.full_name,
-        role: row.role_title,
-        category: row.category,
-        location: row.location,
-        rate: row.rate_npr,
-        rating: Number(row.rating) || 5.0,
-        completedGigs: row.completed_gigs || 1,
-        bio: row.bio,
-        skills: Array.isArray(row.skills) ? row.skills : [],
-        availableFrom: row.available_from || null,
-        availableTo: row.available_to || null,
-        avatarColor: 'from-amber-500 to-orange-600',
-        avatarUrl: row.avatar_url || null,
-        portfolioUrls: Array.isArray(row.portfolio_urls) ? row.portfolio_urls : [],
-        isDbProfile: true,
-      }));
+      const formatted = data
+        .filter((row) => !/creator/i.test(row.account_type || ''))
+        .map((row) => ({
+          id: `db-${row.id}`,
+          name: row.full_name,
+          role: row.primary_role || '',
+          category: categoryFromRole(row.primary_role),
+          location: row.city || 'Nepal',
+          rate: row.rate || 'Negotiable',
+          badge: 'New member',
+          skills: [],
+          availableFrom: row.available_from || null,
+          availableTo: row.available_to || null,
+          avatarColor: 'from-amber-500 to-orange-600',
+          avatarUrl: row.avatar_url || null,
+          portfolioUrls: Array.isArray(row.portfolio_urls) ? row.portfolio_urls : [],
+          isDbProfile: true,
+        }));
       setDbProfiles(formatted);
+    } else if (error) {
+      console.error('Could not load profiles:', error.message);
     }
   };
 
@@ -344,161 +355,6 @@ export default function App() {
           </HeroItem>
         </HeroEntrance>
       </section>
-{/* Dark Luxury Focused Hero */}
-      <section className="relative overflow-hidden border-b border-amber-300/15 bg-[#050712] pt-16 pb-20 text-white sm:pt-24 sm:pb-28">
-        {/* Subtle ambient gold glow — clean, calm, zero clutter */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.14),transparent_62%)]" />
-        <div className="pointer-events-none absolute -top-32 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl" />
-
-        <HeroEntrance className="relative mx-auto flex max-w-4xl flex-col items-center px-4 text-center sm:px-6">
-          {/* Subtle top pill */}
-          <HeroItem>
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-white/[0.04] px-4 py-1.5 text-xs font-bold tracking-widest text-amber-300 uppercase backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-              Nepal&apos;s Creator &amp; Freelancer Studio
-            </span>
-          </HeroItem>
-
-          {/* Big Center Headline */}
-          <HeroItem>
-            <h1 className="mt-7 font-display text-4xl leading-[1.06] font-extrabold tracking-tight text-white sm:text-6xl lg:text-[4.25rem]">
-              Where Nepali Creators &amp;{' '}
-              <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-orange-400 bg-clip-text text-transparent">
-                Freelancers Build Together
-              </span>
-            </h1>
-          </HeroItem>
-
-          {/* One Clear Second Line Explaining Creators Ghar */}
-          <HeroItem>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-xl">
-              Creators Ghar is Nepal&apos;s direct booking hub for video editors, cameramen,
-              thumbnail designers, and YouTubers—negotiate shoots and get paid directly in NPR.
-            </p>
-          </HeroItem>
-
-          {/* Primary Action: Choose Your Path (Freelancer vs Creator) */}
-          <HeroItem className="mt-10 grid w-full max-w-2xl gap-4 sm:grid-cols-2">
-            <RoleChoiceCard
-              variant="gold"
-              badge="For Talent"
-              title="Join as Freelancer"
-              subtitle="Editors, cameramen & designers"
-              onClick={() => openJoin('Freelancer')}
-              icon={
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-              }
-            />
-
-            <RoleChoiceCard
-              variant="dark"
-              badge="For Channels & Brands"
-              title="Join as Creator"
-              subtitle="Hire crew, post shoots & manage deals"
-              onClick={() => openJoin('Creator')}
-              icon={
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                </svg>
-              }
-            />
-          </HeroItem>
-
-          {/* Clean Secondary Escape Hatch to Browse Immediately */}
-          <HeroItem className="mt-8">
-            <motion.a
-              href="#marketplace"
-              whileHover={{ y: 2 }}
-              className="group inline-flex items-center gap-2 text-xs font-bold tracking-wider text-slate-400 uppercase transition-colors hover:text-amber-300"
-            >
-              <span>Or browse live talent &amp; creator jobs below</span>
-              <span className="inline-block transition-transform duration-300 group-hover:translate-y-1 text-amber-400">
-                ↓
-              </span>
-            </motion.a>
-          </HeroItem>
-        </HeroEntrance>
-      </section>
-{/* Dark Luxury Focused Hero */}
-      <section className="relative overflow-hidden border-b border-amber-300/15 bg-[#050712] pt-16 pb-20 text-white sm:pt-24 sm:pb-28">
-        {/* Subtle ambient gold glow — clean, calm, zero clutter */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(251,191,36,0.14),transparent_62%)]" />
-        <div className="pointer-events-none absolute -top-32 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-amber-500/10 blur-3xl" />
-
-        <HeroEntrance className="relative mx-auto flex max-w-4xl flex-col items-center px-4 text-center sm:px-6">
-          {/* Subtle top pill */}
-          <HeroItem>
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-white/[0.04] px-4 py-1.5 text-xs font-bold tracking-widest text-amber-300 uppercase backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-              Nepal&apos;s Creator &amp; Freelancer Studio
-            </span>
-          </HeroItem>
-
-          {/* Big Center Headline */}
-          <HeroItem>
-            <h1 className="mt-7 font-display text-4xl leading-[1.06] font-extrabold tracking-tight text-white sm:text-6xl lg:text-[4.25rem]">
-              Where Nepali Creators &amp;{' '}
-              <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-orange-400 bg-clip-text text-transparent">
-                Freelancers Build Together
-              </span>
-            </h1>
-          </HeroItem>
-
-          {/* One Clear Second Line Explaining Creators Ghar */}
-          <HeroItem>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-xl">
-              Creators Ghar is Nepal&apos;s direct booking hub for video editors, cameramen,
-              thumbnail designers, and YouTubers—negotiate shoots and get paid directly in NPR.
-            </p>
-          </HeroItem>
-
-          {/* Primary Action: Choose Your Path (Freelancer vs Creator) */}
-          <HeroItem className="mt-10 grid w-full max-w-2xl gap-4 sm:grid-cols-2">
-            <RoleChoiceCard
-              variant="gold"
-              badge="For Talent"
-              title="Join as Freelancer"
-              subtitle="Editors, cameramen & designers"
-              onClick={() => openJoin('Freelancer')}
-              icon={
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-              }
-            />
-
-            <RoleChoiceCard
-              variant="dark"
-              badge="For Channels & Brands"
-              title="Join as Creator"
-              subtitle="Hire crew, post shoots & manage deals"
-              onClick={() => openJoin('Creator')}
-              icon={
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                </svg>
-              }
-            />
-          </HeroItem>
-
-          {/* Clean Secondary Escape Hatch to Browse Immediately */}
-          <HeroItem className="mt-8">
-            <motion.a
-              href="#marketplace"
-              whileHover={{ y: 2 }}
-              className="group inline-flex items-center gap-2 text-xs font-bold tracking-wider text-slate-400 uppercase transition-colors hover:text-amber-300"
-            >
-              <span>Or browse live talent &amp; creator jobs below</span>
-              <span className="inline-block transition-transform duration-300 group-hover:translate-y-1 text-amber-400">
-                ↓
-              </span>
-            </motion.a>
-          </HeroItem>
-        </HeroEntrance>
-      </section>
-
 
       {/* Live Marketplace Section */}
       <section id="marketplace" className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6">
@@ -810,6 +666,39 @@ export default function App() {
           onClose={() => {
             setHireTarget(null);
             loadInquiries();
+          }}
+        />
+      )}
+
+      {postJobOpen && (
+        <PostJobModal
+          isOpen
+          defaultCreatorName={currentUser?.name || ''}
+          onClose={() => setPostJobOpen(false)}
+          onJobPosted={() => {
+            fetchJobs();
+            setActiveTab('jobs');
+          }}
+        />
+      )}
+
+      {joinModalRole && (
+        <JoinModal
+          role={joinModalRole}
+          submitted={formSubmitted}
+          onClose={() => setJoinModalRole(null)}
+          onSubmit={(e, mediaData = {}) => {
+            e.preventDefault();
+            const name = e.target.querySelector('input[type="text"]')?.value || 'Member';
+            const user = {
+              name,
+              role: joinModalRole === 'Login' ? 'Verified Member' : joinModalRole,
+              avatarUrl: mediaData.avatarUrl || null,
+            };
+            localStorage.setItem('cg_current_user', JSON.stringify(user));
+            setCurrentUser(user);
+            setFormSubmitted(true);
+            fetchProfiles();
           }}
         />
       )}
