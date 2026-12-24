@@ -34,32 +34,36 @@ export function CursorFX() {
   return <div ref={ring} className="cursor" aria-hidden="true" />;
 }
 
-// Letters leave the house and travel down a branch into the heading as you scroll.
-export function BranchHeading({ text }) {
-  const h = useRef(null), line = useRef(null);
+// Text leaves the house and settles into place as you scroll to "How it works".
+export const Fly = ({ text, letters }) => (letters ? [...text] : text.split(' ')).map((part, i) => (
+  <span key={i} aria-hidden="true"><span className="fly">{part === ' ' ? '\u00a0' : part}</span>{letters ? '' : ' '}</span>
+));
+
+export function useFlyIn() {
   useEffect(() => {
-    const update = () => {
-      const el = h.current, house = document.querySelector('.house')?.getBoundingClientRect(), r = el.getBoundingClientRect();
-      const p = calm() || !house ? 1 : clamp(window.scrollY / Math.max(1, r.top + window.scrollY - window.innerHeight * 0.35));
-      line.current.style.strokeDashoffset = 1 - p;
-      el.querySelectorAll('.fly').forEach((s, i) => {
-        const q = clamp(p * 1.6 - i * 0.05), e = 1 - (1 - q) ** 3;
-        const dx = house ? house.left + house.width / 2 - r.left - s.offsetLeft : 0, dy = house ? house.top + house.height * 0.6 - r.top : 0;
-        s.style.transform = `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${0.3 + 0.7 * e})`;
-        s.style.opacity = clamp(q * 3);
+    if (calm()) return;
+    let spots = [], end = 1;
+    const update = () => spots.forEach(({ el, dx, dy }, i) => {
+      const q = clamp((window.scrollY / end) * 1.7 - (i / spots.length) * 0.7), e = 1 - (1 - q) ** 3;
+      el.style.transform = `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${0.3 + 0.7 * e})`;
+      el.style.opacity = clamp(q * 3);
+    });
+    const measure = () => {
+      const house = document.querySelector('.house').getBoundingClientRect();
+      end = Math.max(1, document.getElementById('how').getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.2);
+      spots = [...document.querySelectorAll('#how .fly')].map((el) => {
+        el.style.transform = '';
+        const r = el.getBoundingClientRect();
+        return { el, dx: house.left + house.width / 2 - r.left, dy: house.top + house.height / 2 - r.top };
       });
+      update();
     };
-    update();
+    measure();
+    document.fonts.ready.then(measure);
     window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); };
+    window.addEventListener('resize', measure);
+    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', measure); };
   }, []);
-  return (
-    <>
-      <svg className="branch" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true"><path ref={line} pathLength="1" d="M760 0 C760 130 620 90 470 140 S90 130 40 240 M620 108 q50 10 70 50 M300 160 q-10 -45 -60 -60" /></svg>
-      <h2 ref={h} aria-label={text}>{[...text].map((ch, i) => <span key={i} className="fly" aria-hidden="true">{ch === ' ' ? '\u00a0' : ch}</span>)}</h2>
-    </>
-  );
 }
 
 export function ThemePicker() {

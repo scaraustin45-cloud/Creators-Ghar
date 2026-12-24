@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import HouseNetwork from './HouseNetwork';
-import { BranchHeading, CursorFX, Split } from './Effects';
+import { CursorFX, Fly, Split, useFlyIn } from './Effects';
 
 const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
 const ART = [['M3 6h12v12H3zM15 10l6-3v10l-6-3', 'Cuts that keep people watching'], ['M3 5h18v14H3zM10 9l5 3-5 3z', 'Earn the click honestly'], ['M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', 'Brands, posters and posts'], ['M3 17c4 0 4-10 9-10s5 10 9 10M3 17h.1M21 17h.1M12 7h.1', 'Make ideas move'], ['M4 5h16v11H9l-5 4zM8 9h8M8 12h5', 'Plan, post and reply'], ['M3 7h4l2-2h6l2 2h4v12H3zM12 16a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7', 'Shoots, drones and events'], ['M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4', 'Words before the camera rolls'], ['M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16', 'Sites for your channel']];
+const OBJECTS = [['🎬', '🎞️', '✂️'], ['🖼️', '✨', '👆'], ['🎨', '✏️', '📐'], ['🌀', '⭐', '🔷'], ['▶️', '❤️', '💬'], ['camera', '🚁', '💡'], ['📝', '☕', '✒️'], ['💻', '⚙️', '🌐']];
+const Camera = () => (
+  <svg viewBox="0 0 120 90" className="camera">
+    <defs><linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#55575c" /><stop offset="1" stopColor="#121316" /></linearGradient><radialGradient id="glass" cx=".35" cy=".3"><stop offset="0" stopColor="#bfe3ff" /><stop offset=".35" stopColor="#2b5c8a" /><stop offset="1" stopColor="#060a12" /></radialGradient></defs>
+    <path d="M38 20l8-14h28l8 14" fill="url(#body)" /><rect x="6" y="18" width="108" height="66" rx="11" fill="url(#body)" /><rect x="6" y="30" width="26" height="54" rx="8" fill="#0d0e10" /><rect x="14" y="11" width="16" height="8" rx="3" fill="#c9cbd0" />
+    <circle cx="66" cy="52" r="29" fill="#0b0c0e" stroke="#8b8e95" strokeWidth="3" /><circle cx="66" cy="52" r="21" fill="#191b1f" stroke="#3c3f46" strokeWidth="4" /><circle cx="66" cy="52" r="14" fill="url(#glass)" /><circle cx="61" cy="46" r="4" fill="#fff" opacity=".7" /><circle cx="101" cy="28" r="3.5" fill="#e5484d" />
+  </svg>
+);
 const NEXT = { pending: [['Accept', 'accepted'], ['Reject', 'rejected']], accepted: [['Mark delivered', 'delivered']], delivered: [['Complete and rate 5★', 'completed', 5]] };
 
 export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, deals, tab, setTab, onStatus, onView, onApply }) {
+  useFlyIn();
   const [cat, setCat] = useState(null);
   const talent = cat === null ? creators : creators.filter((c) => CATS[cat][1].test([c.role, c.category, ...(c.skills || [])].join(' ')));
   const go = (next) => { setTab(next); document.getElementById('marketplace')?.scrollIntoView(); };
@@ -34,15 +43,20 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
         <div className="ticker" aria-hidden="true"><div>{[...CATS, ...CATS].map(([name], i) => <span key={i}>{name}</span>)}</div></div>
 
         <section id="how" className="wrap how">
-          <BranchHeading text="How it works" />
+          <h2 aria-label="How it works"><Fly text="How it works" letters /></h2>
           {[['For creators', ['Create an account', 'Post your project', 'Discover and hire freelancers', 'Receive completed work']], ['For freelancers', ['Create your profile', 'Discover available projects', 'Apply for opportunities', 'Deliver work and earn money']]].map(([who, steps]) => (
-            <div key={who}><h3>{who}</h3><ol>{steps.map((s) => <li key={s}>{s}</li>)}</ol></div>
+            <div key={who}><h3 aria-label={who}><Fly text={who} /></h3><ol>{steps.map((s) => <li key={s} aria-label={s}><span><Fly text={s} /></span></li>)}</ol></div>
           ))}
         </section>
 
         <section className="wrap craft">
           <h2>Find your craft</h2>
-          <div className="tiles">{CATS.map(([name], i) => <button key={name} onClick={() => { setCat(i); go('freelancers'); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ART[i][0]} /></svg><b>{name}</b><span>{ART[i][1]}</span></button>)}</div>
+          <div className="tiles">{CATS.map(([name], i) => { const slug = name.split(' ')[0].toLowerCase(); return (
+            <button key={name} onClick={() => { setCat(i); go('freelancers'); }}>
+              <u><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ART[i][0]} /></svg></u>
+              <s aria-hidden="true">{OBJECTS[i].map((o, j) => <i key={o}>{o === 'camera' ? <Camera /> : o}{i === 4 && <img src={`/brands/${['youtube', 'instagram', 'facebook'][j]}.png`} alt="" onError={(e) => e.currentTarget.remove()} />}</i>)}<img className="photo" src={`/crafts/${slug}.png`} alt="" onError={(e) => e.currentTarget.remove()} /></s>
+              <b>{name}</b><small>{ART[i][1]}</small>
+            </button>); })}</div>
         </section>
 
         <section id="marketplace" className="wrap">
