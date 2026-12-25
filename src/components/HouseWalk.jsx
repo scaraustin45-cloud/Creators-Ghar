@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LENGTH, STOPS } from '../house/timeline';
 import './HouseWalk.css';
 
+const engine = import('../house/engine'); // fetched alongside the page, not after it
+
 const FLOORS = ['Living room', 'Edit studio', 'Attic studio'];
 const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -12,6 +14,7 @@ export default function HouseWalk({ names, onPick, children, ref }) {
   const [loaded, setLoaded] = useState(0);
   const [stop, setStop] = useState(-1);
   const [inside, setInside] = useState(false);
+  const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
     const el = stage.current, canvas = document.createElement('canvas');
@@ -31,19 +34,23 @@ export default function HouseWalk({ names, onPick, children, ref }) {
       setStop(STOPS.findIndex((s) => t >= s.from && t <= s.to));
       setInside(t > 0.6);
     };
-    import('../house/engine')
+    engine
       .then(({ createHouse }) => {
         if (gone) return;
         const low = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 700;
-        house.current = createHouse(canvas, { low, calm: isCalm(), onMove, onProgress: setLoaded, onReady: (error) => { if (error) console.error(error); setState(error ? 'failed' : 'ready'); read(); } });
+        house.current = createHouse(canvas, { low, calm: isCalm(), onMove, onWait: setWaiting, onProgress: setLoaded, onReady: (error) => { if (error) console.error(error); setState(error ? 'failed' : 'ready'); read(); } });
         if (import.meta.env.DEV) window.__house = house.current;
-        read();
+        measure(); read();
       })
       .catch((error) => { console.error('3D house unavailable:', error); if (!gone) setState('failed'); });
 
+    // Tall screens stack the headline under the house, so the house needs to know where it starts.
+    const copy = el.querySelector('.hero-copy');
+    const measure = () => house.current?.clearance(el.clientHeight > el.clientWidth ? copy.offsetTop / el.clientHeight : 0);
+    const sized = new ResizeObserver(measure); sized.observe(copy); sized.observe(el);
     window.addEventListener('scroll', read, { passive: true });
     window.addEventListener('resize', read);
-    return () => { gone = true; window.removeEventListener('scroll', read); window.removeEventListener('resize', read); house.current?.dispose(); house.current = null; canvas.remove(); };
+    return () => { gone = true; sized.disconnect(); window.removeEventListener('scroll', read); window.removeEventListener('resize', read); house.current?.dispose(); house.current = null; canvas.remove(); };
   }, []);
 
   // Jump the page; the camera then runs through the house to catch up.
@@ -58,6 +65,7 @@ export default function HouseWalk({ names, onPick, children, ref }) {
   return (
     <section ref={section} className="walk" data-state={state} data-inside={inside} style={{ '--length': LENGTH }}>
       <div ref={stage} className="walk-stage">
+        {state !== 'failed' && <picture className="walk-poster" aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcSet="/house/front-tall.webp" /><img src="/house/front-wide.webp" alt="" fetchPriority="high" /></picture>}
         <div className="walk-shade" aria-hidden="true" />
         <div className="hero-copy" inert={inside && state !== 'failed'}>{children}</div>
 
@@ -67,6 +75,7 @@ export default function HouseWalk({ names, onPick, children, ref }) {
         {state === 'ready' && (
           <>
             <p className="walk-hint" aria-hidden="true">Scroll to walk in</p>
+            {waiting && <p className="walk-wait" role="status">Getting the next room ready</p>}
             {here && (
               <div className="walk-caption" key={stop}>
                 <p className="walk-floor">{FLOORS[here.floor]}</p>

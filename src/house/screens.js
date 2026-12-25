@@ -16,16 +16,35 @@ function make(draw, w = W, h = H) {
 const box = (g, x, y, w, h, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 const text = (g, s, x, y, size, c = '#cfd3da', weight = 400) => { g.fillStyle = c; g.font = `${weight} ${size}px "Hanken Grotesk", sans-serif`; g.fillText(s, x, y); };
 
-// Mountain photographs (see mountains.js), cropped to fill any frame.
-let shots = [];
-export const setPhotos = (list) => { shots = list; };
+// Mountain photographs, cropped to fill any frame, and the MrXetri channel logo.
+let shots = [], logo = null;
+export const setPhotos = (list, mark) => { shots = list; logo = mark; };
 function peaks(g, x, y, w, h, seed = 0) {
   const img = shots[seed % shots.length], k = Math.max(w / img.width, h / img.height), sw = w / k, sh = h / k;
   g.drawImage(img, (img.width - sw) * (((seed * 0.37) % 1) * 0.6 + 0.2), (img.height - sh) / 2, sw, sh, x, y, w, h);
 }
 
 export const screens = {
-  tv: () => make((g, w, h) => peaks(g, 0, 0, w, h, 8)),
+  // The television shows the MrXetri channel.
+  tv: () => make((g, w, h) => {
+    box(g, 0, 0, w, h, '#030507');
+    const haze = g.createRadialGradient(270, 300, 20, 270, 300, 620); haze.addColorStop(0, '#0b4f86'); haze.addColorStop(0.5, '#062339'); haze.addColorStop(1, '#030507');
+    g.fillStyle = haze; g.fillRect(0, 0, w, h);
+    const x = 270, y = 288, r = 190;
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); box(g, x - r, y - r, r * 2, r * 2, '#000'); if (logo) g.drawImage(logo, x - r, y - r, r * 2, r * 2); g.restore();
+    g.strokeStyle = '#19a4ff'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r + 7, 0, 7); g.stroke();
+    g.fillStyle = '#fff'; g.font = '118px Gloock, Georgia, serif'; g.fillText('MrXetri', 512, 292);
+    text(g, 'youtube.com/@MrXetri', 518, 348, 34, '#a9c9e2', 500);
+    box(g, 516, 384, 232, 68, '#ff1f2e', 34); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(548, 403); g.lineTo(548, 433); g.lineTo(573, 418); g.fill(); text(g, 'Subscribe', 588, 429, 30, '#fff', 600);
+  }),
+
+  // Camera displays: a framed shot with recording marks, and a small self view.
+  lcd: (seed, rec) => make((g, w, h) => {
+    peaks(g, 0, 0, w, h, seed); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5;
+    [1, 2].forEach((i) => { g.beginPath(); g.moveTo((w * i) / 3, 0); g.lineTo((w * i) / 3, h); g.moveTo(0, (h * i) / 3); g.lineTo(w, (h * i) / 3); g.stroke(); });
+    box(g, 0, 0, w, 40, 'rgba(0,0,0,.5)'); box(g, 0, h - 40, w, 40, 'rgba(0,0,0,.5)'); g.fillStyle = '#ff3b3b'; g.beginPath(); g.arc(24, 20, 8, 0, 7); g.fill();
+    text(g, rec, 40, 27, 20, '#fff', 600); text(g, '4K  50p', w - 92, 27, 20, '#fff', 600); text(g, 'f/2.8   1/100   ISO 400', 20, h - 13, 20, '#fff', 500);
+  }, 512, 300),
   art: (seed, wide) => make((g, w, h) => peaks(g, 0, 0, w, h, seed), wide ? 900 : 512, 640),
 
   video: () => make((g, w) => {
@@ -154,3 +173,10 @@ export const softBlob = (inner = 'rgba(0,0,0,.75)', outer = 'rgba(0,0,0,0)') => 
   f.addColorStop(0, inner); f.addColorStop(0.45, inner.replace(/[\d.]+\)$/, (n) => `${parseFloat(n) * 0.55})`)); f.addColorStop(1, outer);
   g.fillStyle = f; g.fillRect(0, 0, w, h);
 }, 128, 128);
+
+// Light that falls away from a hidden strip: bright along the top edge.
+export const fallOff = () => make((g, w, h) => {
+  const f = g.createLinearGradient(0, 0, 0, h);
+  [[0, 1], [0.12, 0.62], [0.3, 0.3], [0.6, 0.08], [1, 0]].forEach(([at, a]) => f.addColorStop(at, `rgba(255,255,255,${a})`));
+  g.fillStyle = f; g.fillRect(0, 0, w, h);
+}, 8, 128);

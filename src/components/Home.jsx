@@ -52,7 +52,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
             {!talent.length && <p className="empty">No one is listed in this craft yet. <button className="link" onClick={() => onJoin('Freelancer')}>Create the first profile</button></p>}
             <div className="people">{talent.map((c) => (
               <article key={c.id}>
-                {c.avatarUrl ? <img src={c.avatarUrl} alt="" /> : <span className="face">{c.name?.[0]}</span>}
+                {c.avatarUrl ? <img src={c.avatarUrl} alt="" loading="lazy" decoding="async" /> : <span className="face">{c.name?.[0]}</span>}
                 <h3>{c.name}{!c.isDbProfile && <em>Sample</em>}</h3>
                 <p>{c.role}<br />{c.location}</p>
                 <footer><strong>{c.rate}</strong><button className="btn ghost small" onClick={() => onView(c)}>View and book</button></footer>

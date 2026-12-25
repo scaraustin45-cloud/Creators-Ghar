@@ -8,11 +8,13 @@ const HOLE = [STAIR.x0, STAIR.top, STAIR.x1, STAIR.foot];
 // Collects boxes and shapes, then merges them into one mesh per material (few draw calls).
 export class Bag {
   parts = new Map();
+  frame = null; // optional matrix applied to everything added
   add(mat, geo, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z));
     Object.keys(g.attributes).forEach((k) => { if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); });
     g.clearGroups();
+    if (this.frame) g.applyMatrix4(this.frame);
     if (mat.userData.metres) worldUV(g, mat.userData.metres);
     if (!this.parts.has(mat)) this.parts.set(mat, []);
     this.parts.get(mat).push(g);
@@ -162,6 +164,7 @@ export function buildDoor(M) {
 
 const PAINT = ['wall0', 'wall1', 'wall2'];
 
+const HALF_TURN = Math.PI / 2;
 export function buildFloor(M, f) {
   const g = new THREE.Group(), b = new Bag(), { x0, x1, z0, z1 } = ROOM, y = f * 3.6, H = f === 2 ? 2.95 : ROOM.height, paint = M[PAINT[f]], trim = f ? paint : M.trim;
 
@@ -192,13 +195,20 @@ export function buildFloor(M, f) {
   const runs = [[wx, cx, z0 + 0.02, 0], [wz, x0 + 0.02, cz, Math.PI / 2], [wz, x1 - 0.02, cz, Math.PI / 2]];
   runs.forEach(([w, x, z, ry]) => { b.box(trim, w, 0.17, 0.03, x, y + 0.085, z, ry); if (f < 2) { b.box(M.trim, w, 0.1, 0.1, x, y + H - 0.05, z, ry); b.box(M.trim, w, 0.05, 0.16, x, y + H - 0.025, z, ry); b.box(M.trim, w, 0.03, 0.05, x, y + H - 0.17, z, ry); } });
   [[x0, -0.85], [0.85, HOLE[2]]].forEach(([a, c]) => { if (f < 2) b.box(trim, c - a, 0.17, 0.03, (a + c) / 2, y + 0.085, zf - 0.02); });
-  const panel = (cx_, z, w, low, high, ry) => { const t = 0.03; const put = (dx, dy, pw, ph) => b.box(trim, pw, ph, 0.026, ry ? cx_ : cx_ + dx, y + dy, ry ? z + dx : z, ry); [-1, 1].forEach((s) => put(s * w / 2, (low + high) / 2, t, high - low + t)); [low, high].forEach((d) => put(0, d, w, t)); };
+  const panel = (cx_, z, w, low, high, ry) => { const t = 0.022; const put = (dx, dy, pw, ph) => b.box(f ? trim : M.gilt, pw, ph, 0.026, ry ? cx_ : cx_ + dx, y + dy, ry ? z + dx : z, ry); [-1, 1].forEach((s) => put(s * w / 2, (low + high) / 2, t, high - low + t)); [low, high].forEach((d) => put(0, d, w, t)); };
   {
     const hi = f === 2 ? 2.5 : 3.0;
     [-5.55, -3.05, -0.55, 1.95, 3.9].forEach((x, i) => { const w = i === 4 ? 1.1 : 2.1; panel(x, z0 + 0.012, w, 0.32, 0.88, 0); panel(x, z0 + 0.012, w, 1.08, hi, 0); });
     [-8.55, -6.1, -3.65, -1.45].forEach((z, i) => { const w = i === 3 ? 1.5 : 2.05; panel(x0 + 0.012, z, w, 0.32, 0.88, Math.PI / 2); panel(x0 + 0.012, z, w, 1.08, hi, Math.PI / 2); });
     runs.slice(0, 2).forEach(([w, x, z, ry]) => b.box(trim, w, 0.045, 0.04, x, y + 0.98, z, ry));
   }
+
+  // Hidden strip lighting washes the walls and ceiling from behind the cornice
+  runs.forEach(([w, x, z, ry], i) => {
+    const s = i === 2 ? -1 : 1, off = 0.045, h = f === 2 ? 1.1 : 1.35, top = y + H - (f === 2 ? 0.02 : 0.2);
+    b.add(M.cove, new THREE.PlaneGeometry(w, h), x + (ry ? s * off : 0), top - h / 2, z + (ry ? 0 : off), s * ry);
+    b.add(M.cove, new THREE.PlaneGeometry(w, 0.9), x + (ry ? s * 0.55 : 0), y + H - 0.012, z + (ry ? 0 : 0.55), s * ry, HALF_TURN);
+  });
 
   // Stairs up to the next floor
   if (f < 2) {
