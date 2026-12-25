@@ -67,7 +67,6 @@ export default function App() {
     if (!error) loadInquiries();
   };
 
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [currentUser, setCurrentUser] = useState(null);
 
   // Supabase remembers the login and tells us whenever it changes.
@@ -138,17 +137,6 @@ export default function App() {
   useEffect(() => {
     fetchProfiles();
     fetchJobs();
-  }, []);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
-      setScrollProgress(pct);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const handleLogout = () => {

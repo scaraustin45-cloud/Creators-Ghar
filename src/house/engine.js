@@ -20,21 +20,24 @@ const LIGHTS = [
 
 export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  let ratio = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 1.75);
+  const top = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 1.75);
+  let ratio = top;
   renderer.setPixelRatio(ratio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false; // nothing but the door moves, so shadows are drawn once
+  renderer.autoClear = false; renderer.info.autoReset = false;
 
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#141a28', 24, 70);
+  // Rooms and garden are lit separately, so no surface pays for lamps that never reach it.
+  const indoor = new THREE.Scene(), outdoor = new THREE.Scene();
+  indoor.fog = outdoor.fog = new THREE.Fog('#141a28', 24, 70);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 160);
   camera.rotation.order = 'YXZ';
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+  indoor.environment = room; indoor.environmentIntensity = 0.3;
 
   setPhotos(photographMountains(renderer));
 
@@ -47,10 +50,13 @@ export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) 
   const cache = {}; // each texture is fetched once, and only if a material uses it
   const tex = (key, srgb) => (cache[key] ??= map(key, srgb));
   const set = (name) => ({ get map() { return tex(`${name}_d`, true); }, get normalMap() { return tex(`${name}_n`); }, get roughnessMap() { return tex(`${name}_r`); } });
-  const mat = (opts, metres, inside) => {
-    const m = new THREE.MeshStandardMaterial(opts);
+  // Phones shade matte surfaces with a simpler model; gloss is kept where it shows.
+  const mat = (opts, metres, inside, gloss) => {
+    const matte = low && !gloss && !opts.metalness && (opts.roughness ?? 1) >= 0.5;
+    if (matte) { opts = { ...opts }; delete opts.roughness; delete opts.roughnessMap; delete opts.metalness; }
+    const m = matte ? new THREE.MeshLambertMaterial(opts) : new THREE.MeshStandardMaterial(opts);
     if (metres) m.userData.metres = metres;
-    if (inside) { m.envMap = room; m.envMapIntensity = inside; }
+    if (inside && !matte) { m.envMap = room; m.envMapIntensity = inside; }
     return m;
   };
   // Darkens wall, floor and ceiling edges the way real corners fall into shade.
@@ -66,18 +72,19 @@ export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) 
     };
     return m;
   };
-  const paint = (color, inside = 0.32) => corners(mat({ color, normalMap: set('painted_plaster_wall').normalMap, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.82 }, 2.4, inside));
+  const grain = (name, k) => (low ? {} : { normalMap: set(name).normalMap, normalScale: new THREE.Vector2(k, k) }); // too fine to see on a phone
+  const paint = (color, inside = 0.32) => corners(mat({ color, ...grain('painted_plaster_wall', 0.35), roughness: 0.82 }, 2.4, inside));
   const M = {
-    render: mat({ normalMap: set('painted_plaster_wall').normalMap, normalScale: new THREE.Vector2(0.5, 0.5), color: '#c9b795', roughness: 0.92 }, 2.4), stone: mat({ normalMap: set('painted_plaster_wall').normalMap, normalScale: new THREE.Vector2(0.7, 0.7), color: '#b9ad97', roughness: 0.88 }, 1.1),
+    render: mat({ ...grain('painted_plaster_wall', 0.5), color: '#c9b795', roughness: 0.92 }, 2.4), stone: mat({ ...grain('painted_plaster_wall', 0.7), color: '#b9ad97', roughness: 0.88 }, 1.1),
     slate: mat({ ...set('grey_roof_tiles_02'), color: '#8b8d92' }, 2.4), lead: mat({ color: '#5b626e', roughness: 0.5, metalness: 0.6 }), clay: mat({ color: '#8d4b34', roughness: 0.9 }),
     frame: mat({ color: '#ece6d8', roughness: 0.45 }), shutter: mat({ color: '#2c3230', roughness: 0.5 }), iron: mat({ color: '#15161a', roughness: 0.42, metalness: 0.75 }), lacquer: mat({ color: '#0c211d', roughness: 0.36, metalness: 0.05 }),
     brass: mat({ color: '#c99a4b', roughness: 0.24, metalness: 1 }), grass: mat({ ...set('leafy_grass'), color: '#8a9a70' }, 2.2), cobble: mat({ ...set('cobblestone_floor_08'), color: '#b5aca0' }, 2.2),
     glass: new THREE.MeshStandardMaterial({ color: '#b9c8d8', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
     glow: new THREE.MeshBasicMaterial({ map: windowGlow(), color: new THREE.Color(1.5, 1.25, 1) }),
-    leaf: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), under: mat({ color: '#0c120a', roughness: 1 }), bark: mat({ color: '#2f2117', roughness: 1 }),
+    leaf: mat({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), under: mat({ color: '#0c120a', roughness: 1 }), bark: mat({ color: '#2f2117', roughness: 1 }),
     parquet: corners(mat({ map: set('herringbone_parquet').map, normalMap: set('herringbone_parquet').normalMap, normalScale: new THREE.Vector2(0.5, 0.5), color: '#8f7f70', roughness: 0.38 }, 2.2, 0.45)), ceiling: corners(mat({ color: '#e8e0d2', roughness: 0.95 }, 0, 0.3)), trim: mat({ color: '#e6ddcd', roughness: 0.55 }, 0, 0.3),
-    wall0: paint('#8d8571', 0.22), wall1: paint('#2f414b', 0.34), wall2: paint('#38463b', 0.34), beam: mat({ ...set('walnut_veneer'), color: '#6b4d38' }, 1.6, 0.25), walnut: mat({ ...set('walnut_veneer'), color: '#8d7767', roughness: 0.62 }, 1.4, 0.45),
-    marble: mat({ map: set('marble_01').map, roughness: 0.18 }, 1.6, 0.6), soot: mat({ color: '#0b0908', roughness: 1 }), runner: mat({ normalMap: set('wool_boucle').normalMap, color: '#451a1c', roughness: 1 }, 0.5, 0.2), rug: mat({ normalMap: set('wool_boucle').normalMap, color: '#a89c87', roughness: 1 }, 0.6, 0.22),
+    wall0: paint('#8d8571', 0.22), wall1: paint('#2f414b', 0.34), wall2: paint('#38463b', 0.34), beam: mat({ ...set('walnut_veneer'), color: '#6b4d38' }, 1.6, 0.25), walnut: mat({ ...set('walnut_veneer'), color: '#8d7767', roughness: 0.62 }, 1.4, 0.45, true),
+    marble: mat({ map: set('marble_01').map, roughness: 0.18 }, 1.6, 0.6), soot: mat({ color: '#0b0908', roughness: 1 }), runner: mat({ ...grain('wool_boucle', 1), color: '#451a1c', roughness: 1 }, 0.5, 0.2), rug: mat({ ...grain('wool_boucle', 1), color: '#a89c87', roughness: 1 }, 0.6, 0.22),
     pot: mat({ color: '#57534c', roughness: 0.8 }, 0, 0.3), books: ['#5b2320', '#22382f', '#2a3448', '#8a6a3a', '#cabd9f', '#3b2a22', '#6d4a2c', '#1c1d22'].map((color) => mat({ color, roughness: 0.8 }, 0, 0.25)),
     linen: mat({ color: '#cfc1a6', roughness: 0.95, side: THREE.DoubleSide }, 0, 0.3), gadget: mat({ color: '#0d0e11', roughness: 0.32, metalness: 0.4 }, 0, 0.6), metal: mat({ color: '#a9adb4', roughness: 0.32, metalness: 0.95 }, 0, 0.8), key: mat({ color: '#1c1e23', roughness: 0.5 }, 0, 0.5), slateGlass: mat({ color: '#1b1f27', roughness: 0.5 }, 0, 0.5),
     contact: new THREE.MeshBasicMaterial({ map: softBlob(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
@@ -86,37 +93,47 @@ export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) 
     screen: (t) => new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), print: (t) => { const m = mat({ map: t, roughness: 0.6 }, 0, 0.3); return m; },
   };
   M.leaf.userData.noCast = true;
+  // The garden gets its own copies: a material shared by both scenes would be set up twice per frame.
+  const G = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, m.isMaterial ? m.clone() : m]));
 
   // ---------- lights ----------
   const moon = new THREE.DirectionalLight('#93a6cf', 0.95);
   moon.position.set(-14, 17, 16); moon.target.position.set(0, 3, -2);
-  moon.castShadow = true; moon.shadow.mapSize.setScalar(low ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 13, bottom: -11, near: 4, far: 48 }); moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03; moon.shadow.radius = 4;
+  moon.castShadow = true; moon.shadow.mapSize.setScalar(low ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 13, bottom: -11, near: 4, far: 48 }); moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03; moon.shadow.radius = 4; moon.shadow.autoUpdate = false;
   const porch = new THREE.PointLight('#ffb870', 11, 14, 2); porch.position.set(0, 2.5, 2.3);
-  const key = new THREE.PointLight('#fff', 1, 16, 2); key.castShadow = true; key.shadow.mapSize.setScalar(low ? 512 : 1024); key.shadow.bias = -0.002; key.shadow.normalBias = 0.03; key.shadow.radius = 5; key.shadow.camera.near = 0.5;
+  // Each floor keeps its own main lamp, so its shadows are drawn once and never again.
+  const keys = LIGHTS.map(({ key: [x, y, z, power, color] }) => {
+    const l = new THREE.PointLight(color, power, 16, 2); l.position.set(x, y, z); l.visible = false;
+    l.castShadow = true; l.shadow.mapSize.setScalar(low ? 512 : 1024); l.shadow.bias = -0.002; l.shadow.normalBias = 0.03; l.shadow.radius = 5; l.shadow.camera.near = 0.5; l.shadow.autoUpdate = false;
+    return l;
+  });
   const a = new THREE.PointLight('#fff', 1, 11, 2), b = new THREE.PointLight('#fff', 1, 11, 2);
   const spot = new THREE.SpotLight('#ffe2bd', 26, 9, 0.75, 0.8, 2);
-  scene.add(moon, moon.target, porch, key, a, b, spot, spot.target);
+  outdoor.add(moon, moon.target, porch); indoor.add(...keys, a, b, spot, spot.target);
   let lit = -1;
   const light = (f) => {
     if (f === lit) return;
     lit = f;
     const L = LIGHTS[f];
-    [[key, L.key], [a, L.a], [b, L.b]].forEach(([l, v]) => { l.position.set(v[0], v[1], v[2]); l.intensity = v[3]; l.color.set(v[4]); });
+    keys.forEach((l, i) => { l.visible = i === f; });
+    [[a, L.a], [b, L.b]].forEach(([l, v]) => { l.position.set(v[0], v[1], v[2]); l.intensity = v[3]; l.color.set(v[4]); });
     spot.position.set(...L.spot.slice(0, 3)); spot.target.position.set(...L.spot.slice(3)); spot.target.updateMatrixWorld();
     spot.angle = f ? 1.05 : 0.6;
-    renderer.shadowMap.needsUpdate = true;
   };
 
   // ---------- house ----------
-  const outside = new THREE.Group(); outside.add(buildExterior(M), buildGarden(M, low));
-  const doors = buildDoor(M); outside.add(...doors);
+  const outside = new THREE.Group(); outside.add(buildExterior(G), buildGarden(G, low));
+  const doors = buildDoor(G); outside.add(...doors);
   const floors = [0, 1, 2].map((f) => { const g = new THREE.Group(); g.add(buildFloor(M, f)); return g; });
-  scene.add(outside, ...floors);
+  outdoor.add(outside); indoor.add(...floors);
   const halo = (x, y, z, s, to) => { const h = new THREE.Sprite(M.halo); h.position.set(x, y, z); h.scale.setScalar(s); to.add(h); };
 
   const models = {};
   const load = (name) => (models[name] ??= gltf.loadAsync(`/house/m/${name}.glb`).then(({ scene: s }) => {
-    s.traverse((o) => { if (!o.isMesh) return; o.castShadow = !o.material.transparent && !name.startsWith('Chandelier'); o.receiveShadow = true; o.material.envMap = room; o.material.envMapIntensity = 0.55; if (/chandelier.*glass|globe|lamp.*light/i.test(o.material.name)) { o.material.emissive = new THREE.Color('#ffc98a'); o.material.emissiveIntensity = 1.6; } if (/^desk_lamp_arm_01$/.test(o.material.name)) { o.material.map = null; o.material.color.set('#1a1b1e'); } if (/lens$/i.test(o.material.name)) { o.material.roughness = 0.05; o.material.envMapIntensity = 1.4; } });
+    s.traverse((o) => { if (!o.isMesh) return;
+      // Refracting glass makes three.js draw the whole scene twice, so it becomes plain clear glass.
+      if (o.material.transmission > 0) { o.material.transmission = 0; o.material.transparent = true; o.material.opacity = 0.22; o.material.depthWrite = false; }
+      o.castShadow = !o.material.transparent && !name.startsWith('Chandelier'); o.receiveShadow = true; o.material.envMap = room; o.material.envMapIntensity = 0.55; if (/chandelier.*glass|globe|lamp.*light/i.test(o.material.name)) { o.material.emissive = new THREE.Color('#ffc98a'); o.material.emissiveIntensity = 1.6; } if (/^desk_lamp_arm_01$/.test(o.material.name)) { o.material.map = null; o.material.color.set('#1a1b1e'); } if (/lens$/i.test(o.material.name)) { o.material.color.set('#080b12'); o.material.opacity = 0.5; o.material.roughness = 0.05; o.material.envMapIntensity = 1; } });
     return s;
   }));
   const placer = (group, jobs) => (name, x, y, z, ry = 0, scale = 1) => {
@@ -131,14 +148,37 @@ export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) 
     await Promise.all(jobs);
     if (dead) return;
     g.children.forEach((o) => { if ('y' in o.userData) o.position.y = o.userData.y; });
+    g.updateMatrixWorld(true);
     floors[f].add(g);
-    await renderer.compileAsync(scene, camera).catch(() => {});
-    renderer.shadowMap.needsUpdate = true; dirty = true;
+    if (f === 0) g.children.forEach((o) => { const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); if (Math.max(s.x, s.y, s.z) < (low ? 1 : 0.35)) trinkets.push(o); });
+    await renderer.compileAsync(indoor, camera).catch(() => {});
+    if (dead) return;
+    // Hand pictures to the graphics chip one per frame, then rehearse the floor in a single hidden pixel.
+    const pictures = new Set();
+    floors[f].traverse((o) => [o.material].flat().forEach((m) => m && Object.values(m).forEach((v) => v?.isTexture && v !== room && pictures.add(v))));
+    pictures.forEach((t) => warm.push(() => renderer.initTexture(t)));
+    warm.push(() => rehearse(f));
+    if (f === 0) while (warm.length) warm.shift()();
+    dirty = true;
   };
+
+  const trinkets = []; // ornaments too small to see from the garden
+  const warm = [], scout = new THREE.PerspectiveCamera(100, 1, 0.05, 60);
+  const show = (f) => floors.forEach((g, i) => { g.visible = i === f; });
+  const rehearse = (f) => {
+    const before = lit, [x, y, z] = LIGHTS[f].key;
+    light(f); show(f); keys[f].shadow.needsUpdate = true;
+    renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+    [0, Math.PI].forEach((turn) => { scout.position.set(x, y, z); scout.rotation.set(-0.3, turn, 0, 'YXZ'); scout.updateMatrixWorld(); renderer.render(indoor, scout); });
+    renderer.setScissorTest(false);
+    if (before >= 0) light(before);
+    dirty = true;
+  };
+  const draw = () => { renderer.info.reset(); renderer.clear(); renderer.render(indoor, camera); renderer.render(outdoor, camera); };
 
   // ---------- camera ----------
   const pose = {};
-  let target = 0, now = 0, walked = 0, lastX = 0, lastZ = 0, doorAt = -1, view = [1, 1], kick = 0, floor = 0;
+  let target = 0, now = 0, walked = 0, lastX = 0, lastZ = 0, doorAt = -1, shadeAt = -9, close = true, view = [1, 1], kick = 0, floor = 0;
   const place = (t, dt) => {
     sample(t, pose);
     const step = Math.hypot(pose.x - lastX, pose.z - lastZ); lastX = pose.x; lastZ = pose.z;
@@ -157,33 +197,45 @@ export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) 
     camera.updateProjectionMatrix();
 
     const open = smooth(DOOR[0], DOOR[1], t) * 1.72;
-    if (Math.abs(open - doorAt) > 0.004) { doorAt = open; doors.forEach((d) => { d.rotation.y = -d.userData.side * open; }); renderer.shadowMap.needsUpdate = true; }
+    if (Math.abs(open - doorAt) > 0.004) { doorAt = open; doors.forEach((d) => { d.rotation.y = -d.userData.side * open; }); }
+    // The moonlit garden is redrawn for the door's shadow alone, so phones only do it when the door comes to rest.
+    if (Math.abs(open - shadeAt) > (low ? 1.7 : 0.03)) { shadeAt = open; moon.shadow.needsUpdate = true; }
     floor = pose.y > 7.3 ? 2 : pose.y > 3.6 ? 1 : 0;
     light(floor);
     floors.forEach((g, i) => { g.visible = i === floor || (pose.z < 0 && pose.x > 2.5 && Math.abs(pose.y - 1.6 - i * 3.6) < 3.7); });
-    outside.visible = true;
+    const near = pose.z < 5; if (near !== close) { close = near; trinkets.forEach((o) => { o.visible = near; }); }
     porch.intensity = floor ? 0 : 11;
   };
 
   // ---------- loop: draws only while something changes ----------
-  let raf = 0, last = 0, active = true, slow = 0, frames = 0;
+  let raf = 0, last = 0, active = true, spent = 0, frames = 0, before = 0, settled = false;
+  // Trades sharpness for smoothness, and gives it back if sharpness was not the problem.
+  const tune = (dt) => {
+    spent += dt; frames++;
+    if (frames < 24) return;
+    const mean = spent / frames; spent = frames = 0;
+    if (settled) return;
+    const set_ = (r) => { ratio = r; renderer.setPixelRatio(r); renderer.setSize(view[0], view[1], false); };
+    if (before && mean > before * 0.93) { set_(Math.min(top, ratio / 0.82)); settled = true; return; }
+    before = 0;
+    if (mean > 0.0195 && ratio > 0.8) { before = mean; set_(Math.max(0.8, ratio * 0.82)); }
+  };
   const loop = (time) => {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (time - last) / 1000); last = time;
     if (!active || !ready) return;
+    if (warm.length) warm.shift()();
     const gap = target - now;
     if (Math.abs(gap) > 0.0008) {
       const pull = calm ? gap : gap * (1 - Math.exp(-dt * 5.5));
       now += calm ? gap : Math.sign(pull) * Math.min(Math.abs(pull), dt * 4.2);
       dirty = true;
-      // Drop resolution if this device cannot keep up.
-      if (dt > 0.03) slow++; frames++;
-      if (frames > 50) { if (slow > 22 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); renderer.setPixelRatio(ratio); renderer.setSize(view[0], view[1], false); } slow = frames = 0; }
+      if (!warm.length) tune(dt);
     } else if (kick > 0.002) dirty = true;
     if (!dirty) return;
     dirty = false;
     place(now, dt);
-    renderer.render(scene, camera);
+    draw();
     onMove(now);
   };
 
@@ -197,14 +249,16 @@ export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) 
     const sky = await new HDRLoader(manager).loadAsync('/house/sky.hdr');
     if (dead) return;
     sky.mapping = THREE.EquirectangularReflectionMapping;
-    scene.background = sky; scene.backgroundIntensity = 0.17; scene.environment = pmrem.fromEquirectangular(sky).texture; scene.environmentIntensity = 0.22;
+    indoor.background = sky; indoor.backgroundIntensity = 0.17; outdoor.environment = pmrem.fromEquirectangular(sky).texture; outdoor.environmentIntensity = 0.22;
     const jobs = [], put = placer(outside, jobs);
     [-1, 1].forEach((s) => { put('street_lamp_02', s * 1.62, 2.05, 0.02, 0, 0.62); put('planter_box_01', s * 1.62, -0.03, 1.0, 0, 0.75); });
     [-1, 1].forEach((s) => halo(s * 1.62, 2.55, 0.45, 1.3, outside));
     await Promise.all([furnish(0, furnishGround), ...jobs]);
     if (dead) return;
     outside.children.forEach((o) => { if ('y' in o.userData) o.position.y = o.userData.y; });
-    resize(); place(now, 0); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+    await renderer.compileAsync(outdoor, camera).catch(() => {});
+    if (dead) return;
+    moon.shadow.needsUpdate = true; resize(); place(now, 0); draw();
     ready = true; dirty = true; onReady();
     await furnish(1, furnishStudio); await furnish(2, furnishAttic);
   })().catch((e) => { if (!dead) onReady(e); });
@@ -216,7 +270,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, low, calm }) 
     info: () => ({ ...renderer.info.render, ratio, now }),
     dispose: () => {
       dead = true; cancelAnimationFrame(raf); watch.disconnect(); seen.disconnect();
-      scene.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { if (!m) return; Object.values(m).forEach((v) => v?.isTexture && v.dispose()); m.dispose(); }); });
+      [indoor, outdoor].forEach((scene) => scene.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { if (!m) return; Object.values(m).forEach((v) => v?.isTexture && v.dispose()); m.dispose(); }); }));
       pmrem.dispose(); renderer.dispose();
     },
   };

@@ -24,8 +24,10 @@ export default function HouseWalk({ names, onPick, children, ref }) {
       const t = (-box.top / Math.max(1, box.height - el.clientHeight)) * LENGTH;
       house.current?.go(t);
     };
+    let away = -1;
     const onMove = (t) => {
-      el.style.setProperty('--away', Math.min(1, t * 1.5));
+      const next = Math.min(1, t * 1.5);
+      if (next !== away) { away = next; el.style.setProperty('--away', next); }
       setStop(STOPS.findIndex((s) => t >= s.from && t <= s.to));
       setInside(t > 0.6);
     };

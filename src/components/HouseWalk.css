@@ -7,6 +7,8 @@
 .cg:has(.walk) .bar { background: linear-gradient(rgba(8, 11, 17, .82), rgba(8, 11, 17, .25)); backdrop-filter: none; }
 
 .hero-copy { position: absolute; left: clamp(20px, 4vw, 64px); top: 50%; width: min(44%, 680px); translate: 0 -46%; opacity: calc(1 - var(--away)); transform: translateY(calc(var(--away) * -60px)); }
+.walk-shade, .walk-hint { will-change: opacity; } .hero-copy { will-change: opacity, transform; }
+.walk[data-state='ready'][data-inside='true'] :is(.hero-copy, .walk-hint) { visibility: hidden; }
 .hero-copy h1 { font-size: clamp(3rem, 5vw, 5.8rem); line-height: 1; }
 .hero-copy p { max-width: 40ch; margin: 28px 0 36px; color: #d3d7de; font-size: 1.15rem; }
 .word { display: inline-block; white-space: nowrap; } .ch { display: inline-block; }

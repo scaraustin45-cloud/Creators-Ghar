@@ -42,12 +42,17 @@ export const Fly = ({ text, letters }) => (letters ? [...text] : text.split(' ')
 export function useFlyIn() {
   useEffect(() => {
     if (calm()) return;
-    let spots = [], end = 1, start = 0;
-    const update = () => spots.forEach(({ el, dx, dy }, i) => {
-      const q = clamp(((window.scrollY - start) / (end - start)) * 1.7 - (i / spots.length) * 0.7), e = 1 - (1 - q) ** 3;
-      el.style.transform = `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${0.3 + 0.7 * e})`;
-      el.style.opacity = clamp(q * 3);
-    });
+    let spots = [], end = 1, start = 0, shown = -1;
+    const update = () => {
+      const at = clamp((window.scrollY - start) / (end - start));
+      if (at === shown) return; // nothing to move while the visitor is in the house or past this section
+      shown = at;
+      spots.forEach(({ el, dx, dy }, i) => {
+        const q = clamp(at * 1.7 - (i / spots.length) * 0.7), e = 1 - (1 - q) ** 3;
+        el.style.transform = `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${0.3 + 0.7 * e})`;
+        el.style.opacity = clamp(q * 3);
+      });
+    };
     const measure = () => {
       end = Math.max(1, document.getElementById('how').getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.2);
       start = end - window.innerHeight * 0.8;
@@ -56,6 +61,7 @@ export function useFlyIn() {
         const r = el.getBoundingClientRect();
         return { el, dx: window.innerWidth / 2 - r.left, dy: -window.innerHeight * 0.4 };
       });
+      shown = -1;
       update();
     };
     measure();
