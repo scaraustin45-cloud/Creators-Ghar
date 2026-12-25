@@ -42,19 +42,19 @@ export const Fly = ({ text, letters }) => (letters ? [...text] : text.split(' ')
 export function useFlyIn() {
   useEffect(() => {
     if (calm()) return;
-    let spots = [], end = 1;
+    let spots = [], end = 1, start = 0;
     const update = () => spots.forEach(({ el, dx, dy }, i) => {
-      const q = clamp((window.scrollY / end) * 1.7 - (i / spots.length) * 0.7), e = 1 - (1 - q) ** 3;
+      const q = clamp(((window.scrollY - start) / (end - start)) * 1.7 - (i / spots.length) * 0.7), e = 1 - (1 - q) ** 3;
       el.style.transform = `translate(${dx * (1 - e)}px, ${dy * (1 - e)}px) scale(${0.3 + 0.7 * e})`;
       el.style.opacity = clamp(q * 3);
     });
     const measure = () => {
-      const house = document.querySelector('.house').getBoundingClientRect();
       end = Math.max(1, document.getElementById('how').getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.2);
+      start = end - window.innerHeight * 0.8;
       spots = [...document.querySelectorAll('#how .fly')].map((el) => {
         el.style.transform = '';
         const r = el.getBoundingClientRect();
-        return { el, dx: house.left + house.width / 2 - r.left, dy: house.top + house.height / 2 - r.top };
+        return { el, dx: window.innerWidth / 2 - r.left, dy: -window.innerHeight * 0.4 };
       });
       update();
     };
@@ -62,7 +62,9 @@ export function useFlyIn() {
     document.fonts.ready.then(measure);
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', measure);
-    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', measure); };
+    const grown = new ResizeObserver(measure);
+    grown.observe(document.querySelector('main'));
+    return () => { grown.disconnect(); window.removeEventListener('scroll', update); window.removeEventListener('resize', measure); };
   }, []);
 }
 

@@ -68,14 +68,20 @@ export default function App() {
   };
 
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('cg_current_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState(null);
+
+  // Supabase remembers the login and tells us whenever it changes.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const account = session?.user;
+      setCurrentUser(
+        account
+          ? { name: account.user_metadata?.full_name || account.email }
+          : null,
+      );
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   const fetchProfiles = async () => {
     const { data, error } = await supabase
@@ -146,8 +152,7 @@ export default function App() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('cg_current_user');
-    setCurrentUser(null);
+    supabase.auth.signOut();
   };
 
   const allCreators = [...dbProfiles, ...CREATORS];
@@ -227,16 +232,11 @@ export default function App() {
           role={joinModalRole}
           submitted={formSubmitted}
           onClose={() => setJoinModalRole(null)}
-          onSubmit={(e, mediaData = {}) => {
-            e.preventDefault();
-            const name = e.target.querySelector('input[type="text"]')?.value || 'Member';
-            const user = {
-              name,
-              role: joinModalRole === 'Login' ? 'Verified Member' : joinModalRole,
-              avatarUrl: mediaData.avatarUrl || null,
-            };
-            localStorage.setItem('cg_current_user', JSON.stringify(user));
-            setCurrentUser(user);
+          onSubmit={() => {
+            if (joinModalRole === 'Login') {
+              setJoinModalRole(null);
+              return;
+            }
             setFormSubmitted(true);
             fetchProfiles();
           }}

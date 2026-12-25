@@ -1,0 +1,168 @@
+import * as THREE from 'three';
+import { Bag, foliage } from './architecture';
+import { screens } from './screens';
+
+const HALF = Math.PI / 2;
+
+// A slim modern monitor; its screen lights itself.
+function monitor(b, group, M, image, x, y, z, ry, w = 0.82) {
+  const h = w * 0.5625, s = Math.sin(ry), c = Math.cos(ry), at = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
+  const put = (m, bw, bh, bd, dx, dy, dz, rx = 0) => { const [px, pz] = at(dx, dz); b.box(m, bw, bh, bd, px, y + dy, pz, ry, rx); };
+  put(M.gadget, w + 0.02, h + 0.02, 0.018, 0, 0.17 + h / 2, 0); put(M.gadget, w * 0.5, h * 0.5, 0.03, 0, 0.17 + h / 2, -0.02);
+  put(M.metal, 0.055, 0.3, 0.014, 0, 0.15, -0.045); put(M.metal, 0.26, 0.01, 0.2, 0, 0.005, -0.02);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.screen(image));
+  const [px, pz] = at(0, 0.0105); mesh.position.set(px, y + 0.17 + h / 2, pz); mesh.rotation.y = ry; group.add(mesh);
+}
+
+function keyboard(b, M, x, y, z, ry, w = 0.42) {
+  const s = Math.sin(ry), c = Math.cos(ry);
+  b.box(M.metal, w, 0.012, 0.13, x, y + 0.006, z, ry);
+  const cols = 14, step = (w - 0.02) / cols;
+  for (let r = 0; r < 5; r++) for (let i = 0; i < cols; i++) { if (r === 4 && i > 3 && i < 9 && i !== 6) continue; const dx = -w / 2 + 0.01 + step * (i + 0.5), dz = -0.048 + r * 0.024; b.box(M.key, r === 4 && i === 6 ? step * 5.4 : step * 0.86, 0.007, 0.02, x + dx * c + dz * s, y + 0.015, z - dx * s + dz * c, ry); }
+}
+
+function mouse(b, M, x, y, z) { const g = new THREE.SphereGeometry(0.034, 18, 10, 0, 6.3, 0, HALF); g.scale(0.9, 0.85, 1.6); b.add(M.key, g, x, y, z); }
+
+// Walnut desk on black steel legs.
+function desk(b, M, x, y, z, ry, w = 2.0, d = 0.85) {
+  const s = Math.sin(ry), c = Math.cos(ry), put = (m, bw, bh, bd, dx, dy, dz) => b.box(m, bw, bh, bd, x + dx * c + dz * s, y + dy, z - dx * s + dz * c, ry);
+  put(M.walnut, w, 0.045, d, 0, 0.7375, 0);
+  [-1, 1].forEach((k) => { [-1, 1].forEach((e) => put(M.iron, 0.045, 0.715, 0.045, k * (w / 2 - 0.08), 0.3575, e * (d / 2 - 0.07))); put(M.iron, 0.045, 0.045, d - 0.14, k * (w / 2 - 0.08), 0.03, 0); });
+  put(M.iron, w - 0.2, 0.04, 0.03, 0, 0.69, -d / 2 + 0.07);
+  put(M.walnut, 0.5, 0.15, d - 0.16, w / 2 - 0.36, 0.64, 0); put(M.brass, 0.12, 0.012, 0.018, w / 2 - 0.36, 0.64, d / 2 - 0.07);
+}
+
+function picture(group, b, M, image, x, y, z, ry, w, h) {
+  const s = Math.sin(ry), c = Math.cos(ry), put = (m, bw, bh, dx, dy, dz, bd) => b.box(m, bw, bh, bd, x + dx * c + dz * s, y + dy, z - dx * s + dz * c, ry);
+  [-1, 1].forEach((k) => { put(M.brass, 0.035, h + 0.07, k * (w / 2 + 0.0175), 0, 0.02, 0.04); put(M.brass, w, 0.035, 0, k * (h / 2 + 0.0175), 0.02, 0.04); });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.print(image));
+  mesh.position.set(x + 0.012 * s, y, z + 0.012 * c); mesh.rotation.y = ry; mesh.receiveShadow = true; group.add(mesh);
+}
+
+function rug(b, M, x, y, z, w, d, mat = M.rug) { b.box(mat, w, 0.018, d, x, y + 0.009, z); if (mat === M.rug) [-1, 1].forEach((k) => { b.box(M.runner, w - 0.2, 0.004, 0.05, x, y + 0.019, z + k * (d / 2 - 0.12)); b.box(M.runner, 0.05, 0.004, d - 0.2, x + k * (w / 2 - 0.12), y + 0.019, z); }); }
+
+// Walnut bookcase filled with cloth-bound books.
+function bookcase(b, M, x, y, z, seed, w = 1.5, h = 2.35) {
+  let n = seed; const r = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+  [-1, 1].forEach((k) => b.box(M.walnut, 0.04, h, 0.32, x + k * (w / 2 - 0.02), y + h / 2, z)); b.box(M.walnut, w, h, 0.02, x, y + h / 2, z - 0.15); b.box(M.walnut, w + 0.08, 0.05, 0.36, x, y + h + 0.02, z + 0.01);
+  for (let i = 0; i < 6; i++) {
+    const sy = y + 0.1 + i * ((h - 0.12) / 6); b.box(M.walnut, w - 0.06, 0.03, 0.3, x, sy, z); b.box(M.brass, w - 0.08, 0.006, 0.006, x, sy, z + 0.152);
+    let bx = x - w / 2 + 0.06; const stop = x + w / 2 - 0.08 - r() * 0.35;
+    while (bx < stop) { const t = 0.018 + r() * 0.03, bh = 0.2 + r() * 0.1, lean = r() > 0.93 ? 0.14 : 0; b.box(M.books[Math.floor(r() * M.books.length)], t, bh, 0.17 + r() * 0.05, bx + t / 2, sy + 0.015 + bh / 2, z + 0.02, 0, 0, lean); bx += t + 0.0015 + lean * 0.12; }
+  }
+}
+
+function laptop(b, group, M, image, x, y, z, ry) {
+  const s = Math.sin(ry), c = Math.cos(ry); b.box(M.metal, 0.34, 0.014, 0.235, x, y + 0.007, z, ry); keyboard(b, M, x - 0.02 * s, y + 0.008, z - 0.02 * c, ry, 0.29);
+  const lid = new THREE.Group(); lid.position.set(x - 0.115 * s, y + 0.014, z - 0.115 * c); lid.rotation.set(-0.3, ry, 0, 'YXZ');
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.225, 0.007), M.metal); back.position.y = 0.112; back.castShadow = true;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.325, 0.2), M.screen(image)); face.position.set(0, 0.115, 0.0045); lid.add(back, face); group.add(lid);
+}
+
+// Indoor olive tree in a stone pot.
+function tree(b, group, M, x, y, z, h = 1.9, count = 4200) {
+  b.add(M.pot, new THREE.CylinderGeometry(0.21, 0.15, 0.36, 28), x, y + 0.18, z); b.add(M.under, new THREE.CylinderGeometry(0.19, 0.19, 0.01, 24), x, y + 0.355, z);
+  b.add(M.bark, new THREE.CylinderGeometry(0.014, 0.026, h * 0.62, 8), x, y + 0.35 + h * 0.3, z, 0, 0.03, 0.03);
+  [[0.2, 0.5], [2.4, 0.42], [4.3, 0.55]].forEach(([a, t]) => b.add(M.bark, new THREE.CylinderGeometry(0.006, 0.012, 0.6, 6), x + Math.cos(a) * 0.13, y + h * 0.68, z + Math.sin(a) * 0.13, 0, Math.sin(a) * t, -Math.cos(a) * t));
+  const R = Math.random;
+  group.add(foliage(M.leaf, count, (p, n) => { const a = R() * 6.283, u = R(), k = Math.floor(R() * 7); n.set(Math.cos(a), R() - 0.2, Math.sin(a)).normalize(); p.set(x + Math.cos(k * 0.9) * 0.2 + n.x * 0.24 * u, y + h * 0.72 + (k % 4) * 0.15 + (R() - 0.5) * 0.3, z + Math.sin(k * 0.9) * 0.2 + n.z * 0.24 * u); return 1.15; }, 0.021));
+}
+
+// Soft contact shadow that grounds each object.
+function contact(group, M, x, y, z, w, d, ry = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.contact);
+  m.rotation.set(-HALF, 0, ry); m.position.set(x, y + 0.004, z); m.renderOrder = 1; group.add(m);
+}
+
+export function furnishGround(group, M, put) {
+  const b = new Bag();
+  // Lounge: television on the left wall, sofa facing the entrance
+  put('modern_wooden_cabinet', -6.5, 0, -5.0, HALF);
+  b.box(M.gadget, 0.035, 1.12, 1.96, -6.74, 1.62, -5.0);
+  const tv = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.08), M.screen(screens.tv())); tv.position.set(-6.72, 1.62, -5.0); tv.rotation.y = HALF; group.add(tv);
+  rug(b, M, -4.2, 0, -5.5, 3.9, 3.5);
+  put('sofa_03', -4.2, 0.018, -7.35, 0); put('modern_coffee_table_01', -4.2, 0.018, -5.7, HALF, 1.25);
+  put('mid_century_lounge_chair', -2.3, 0.018, -5.3, -HALF - 0.35, 0.92); put('modern_arm_chair_01', -4.5, 0.018, -3.5, Math.PI - 0.25);
+  put('ceramic_vase_01', -4.55, 0.51, -5.7, 0, 0.7); put('book_encyclopedia_set_01', -6.5, 0.68, -6.0, HALF, 0.9); put('brass_vase_03', -6.5, 0.68, -4.05, 0, 1.4);
+  put('side_table_01', -2.45, 0, -7.4, 0); put('desk_lamp_arm_01', -2.45, 0.62, -7.45, 2.4, 0.8);
+  [[-4.2, -7.35, 3.4, 1.6], [-4.2, -5.7, 2.1, 1.4], [-2.3, -5.3, 1.5, 1.6], [-4.5, -3.5, 1.4, 1.5], [-6.5, -5.0, 1.1, 3.1], [-2.45, -7.4, 0.9, 0.9]].forEach(([x, z, w, d]) => contact(group, M, x, 0.02, z, w, d));
+  tree(b, group, M, -6.3, 0, -8.9, 2.2); tree(b, group, M, -6.25, 0, -1.2, 1.9); tree(b, group, M, 4.0, 0, -0.95, 2.0);
+
+  // Marble fireplace on the back wall
+  const fx = -0.85, fz = -9.62;
+  [-1, 1].forEach((s) => { b.box(M.marble, 0.26, 1.06, 0.3, fx + s * 0.72, 0.53, fz); b.box(M.marble, 0.32, 0.12, 0.36, fx + s * 0.72, 0.06, fz); });
+  b.box(M.marble, 1.7, 0.24, 0.3, fx, 1.18, fz); b.box(M.marble, 1.9, 0.07, 0.42, fx, 1.335, fz + 0.03); b.box(M.marble, 1.9, 0.04, 0.6, fx, 0.02, fz + 0.32);
+  b.box(M.soot, 1.18, 1.06, 0.04, fx, 0.53, fz - 0.1);
+  [[-0.16, 0.1, 0.15], [0.14, 0.1, -0.2], [0, 0.2, 0.6]].forEach(([dx, dy, r]) => b.add(M.bark, new THREE.CylinderGeometry(0.05, 0.06, 0.62, 10), fx + dx, dy + 0.02, fz + 0.06, r, 0, HALF));
+  const fire = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.8), M.fire); fire.position.set(fx, 0.46, fz + 0.08); group.add(fire);
+  picture(group, b, M, screens.art(18), fx, 2.16, -9.78, 0, 1.0, 1.25);
+  put('ceramic_vase_01', fx - 0.68, 1.37, fz + 0.02, 0, 0.62); put('brass_vase_03', fx + 0.66, 1.37, fz + 0.02, 0, 1.2);
+
+  // The photography table
+  const tx = 1.9, top = 0.76;
+  desk(b, M, tx, 0, -7.6, 0, 1.9, 0.95); contact(group, M, tx, 0.02, -7.6, 2.4, 1.5); rug(b, M, tx, 0, -7.2, 2.9, 2.3);
+  put('Camera_01', tx - 0.06, top, -7.42, 0.25, 1.45); put('vintage_video_camera', tx + 0.47, top, -7.6, -0.5, 1.9);
+  put('potted_plant_04', tx - 0.66, top, -7.82, 0.4, 1.05); put('desk_lamp_arm_01', tx + 0.8, top + 0.07, -7.85, -0.9, 0.72);
+  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.13), M.print(screens.art(40 + i, true))); p.rotation.set(-HALF, 0, 0.45 - i * 0.32); p.position.set(tx - 0.3 + i * 0.085, top + 0.002 + i * 0.0014, -7.76 + (i % 2) * 0.04); p.receiveShadow = true; group.add(p); }
+  picture(group, b, M, screens.art(29, true), tx, 2.0, -9.77, 0, 1.5, 1.05);
+  put('Chandelier_03', -0.4, 3.4, -4.6, 0, 1.05);
+  bookcase(b, M, 3.75, 0, -9.6, 91);
+  put('ClassicConsole_01', 2.6, 0, -0.75, Math.PI); put('ceramic_vase_01', 2.3, 0.95, -0.75, 0, 0.9); put('brass_vase_03', 2.95, 0.95, -0.75, 0, 1.3);
+  rug(b, M, 0, 0, -1.7, 1.5, 2.2, M.runner);
+  picture(group, b, M, screens.art(33), 6.62, 1.9, -1.2, -HALF, 0.7, 0.9);
+  b.into(group);
+}
+
+export function furnishStudio(group, M, put) {
+  const y = 3.6, b = new Bag(), top = y + 0.76;
+  // Video editing: two screens, audio monitors, control keyboard
+  rug(b, M, 1.0, y, -8.1, 3.2, 2.2); desk(b, M, 1.0, y, -9.2, 0, 2.3, 0.9); contact(group, M, 1.0, y + 0.02, -9.1, 2.8, 1.5);
+  monitor(b, group, M, screens.video(), 0.88, top, -9.3, 0.04, 1.02); monitor(b, group, M, screens.tv(), 1.76, top, -9.18, -0.42, 0.66);
+  keyboard(b, M, 0.95, top, -8.95, 0); mouse(b, M, 1.29, top, -8.94);
+  [-0.02, 2.14].forEach((x, i) => { b.box(M.gadget, 0.19, 0.31, 0.22, x, top + 0.155, -9.34, i ? -0.3 : 0.25); });
+  put('mid_century_lounge_chair', 2.75, y, -7.9, -0.9, 0.85);
+  // Thumbnails
+  desk(b, M, -3.4, y, -9.2, 0, 1.9, 0.85); contact(group, M, -3.4, y + 0.02, -9.1, 2.4, 1.4); rug(b, M, -3.4, y, -8.2, 2.6, 1.8);
+  monitor(b, group, M, screens.thumb(), -3.4, top, -9.28, 0, 0.98); keyboard(b, M, -3.45, top, -8.95, 0); mouse(b, M, -3.1, top, -8.94);
+  put('desk_lamp_arm_01', -4.2, top + 0.07, -9.2, 0.9, 0.75); put('potted_plant_04', -2.62, top, -9.25, 0, 0.95);
+  // Graphic design: pen tablet and printed posters
+  desk(b, M, -6.3, y, -4.7, HALF, 2.0, 0.85); contact(group, M, -6.2, y + 0.02, -4.7, 1.4, 2.5);
+  monitor(b, group, M, screens.graphic(), -6.42, top, -4.75, HALF, 0.92);
+  b.box(M.gadget, 0.27, 0.012, 0.42, -6.02, top + 0.006, -4.72); b.box(M.slateGlass, 0.21, 0.002, 0.33, -6.02, top + 0.013, -4.72); b.add(M.key, new THREE.CylinderGeometry(0.0055, 0.004, 0.16, 10), -5.99, top + 0.021, -4.62, 0.5, 0, HALF);
+  [0, 1, 2].forEach((i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.25), M.print(screens.art(70 + i))); p.rotation.set(-HALF, 0, HALF + 0.2 - i * 0.25); p.position.set(-6.08, top + 0.002 + i * 0.001, -4.02 + i * 0.05); group.add(p); });
+  put('ceramic_vase_01', -6.45, top, -5.5, 0, 0.6);
+  // Walls and corners
+  picture(group, b, M, screens.art(81), -1.15, y + 2.0, -9.77, 0, 1.1, 1.45); picture(group, b, M, screens.art(82, true), -6.77, y + 2.05, -7.4, HALF, 0.9, 1.2); picture(group, b, M, screens.art(83), -6.77, y + 2.05, -2.4, HALF, 0.9, 1.2);
+  put('sofa_03', -1.6, y, -1.35, Math.PI, 0.92); contact(group, M, -1.6, y + 0.02, -1.35, 3.2, 1.6); put('round_wooden_table_01', 1.7, y, -4.3, 0, 0.62); put('brass_vase_03', 1.7, y + 0.62, -4.3, 0, 1.4); contact(group, M, 1.7, y + 0.02, -4.3, 1.4, 1.4);
+  picture(group, b, M, screens.art(86), 5.67, y + 1.95, -9.77, 0, 0.95, 1.25); bookcase(b, M, 3.75, y, -9.6, 17); tree(b, group, M, -6.2, y, -9.15, 2.1); tree(b, group, M, 3.9, y, -0.95, 2.0);
+  [[1.0, -7.2], [-3.4, -7.2]].forEach(([x, z]) => put('modern_ceiling_lamp_01', x, y + 2.23, z, 0, 1));
+  b.into(group);
+}
+
+export function furnishAttic(group, M, put) {
+  const y = 7.2, b = new Bag(), top = y + 0.76;
+  // Motion graphics
+  rug(b, M, 1.0, y, -8.1, 3.2, 2.2); desk(b, M, 1.0, y, -9.2, 0, 2.2, 0.9); contact(group, M, 1.0, y + 0.02, -9.1, 2.8, 1.5);
+  monitor(b, group, M, screens.motion(), 1.0, top, -9.3, 0, 1.12); keyboard(b, M, 0.95, top, -8.95, 0); mouse(b, M, 1.3, top, -8.94);
+  put('desk_lamp_arm_01', 1.86, top + 0.07, -9.2, -0.8, 0.75); put('brass_vase_03', 0.12, top, -9.2, 0, 1.2);
+  // Web development: laptop and a second screen
+  desk(b, M, -3.2, y, -9.2, 0, 2.0, 0.85); contact(group, M, -3.2, y + 0.02, -9.1, 2.5, 1.4); rug(b, M, -3.2, y, -8.2, 2.6, 1.8);
+  monitor(b, group, M, screens.code(), -3.42, top, -9.34, 0.1, 0.9);
+  laptop(b, group, M, screens.code(), -2.6, top, -9.0, -0.35);
+  keyboard(b, M, -3.45, top, -8.95, 0); put('potted_plant_04', -4.0, top, -9.2, 1, 1);
+  // Social media: lounge corner with phones and a planner
+  rug(b, M, -5.3, y, -5.1, 2.8, 3.2); put('round_wooden_table_01', -5.6, y, -5.1, 0, 0.72); contact(group, M, -5.6, y + 0.02, -5.1, 1.6, 1.6);
+  const ty = y + 0.72, tilt = new THREE.Group();
+  [[-5.62, -5.0, 0.95], [-5.52, -5.3, 1.3]].forEach(([x, z, ry], i) => { const ph = new THREE.Group(); ph.position.set(x, ty + 0.012, z); ph.rotation.set(-0.3, ry, 0, 'YXZ'); const body = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.25, 0.011), M.gadget); body.position.y = 0.125; const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.236), M.screen(screens.social())); scr.position.set(0, 0.125, 0.0062); const st = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.008), M.metal); st.position.set(0, 0.06, -0.045); st.rotation.x = 0.55; ph.add(body, scr, st); if (i === 0) ph.scale.setScalar(1.12); tilt.add(ph); });
+  group.add(tilt);
+  const plan = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.009, 0.24), M.gadget); plan.position.set(-5.3, ty + 0.006, -4.98); plan.rotation.y = HALF - 0.25; const planFace = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.21), M.screen(screens.planner())); planFace.rotation.x = -HALF; planFace.position.y = 0.0052; plan.add(planFace); group.add(plan);
+  put('brass_vase_03', -5.92, ty, -5.2, 0, 1.1); put('modern_arm_chair_01', -5.7, y, -6.75, 0.35); put('modern_arm_chair_01', -5.8, y, -3.3, Math.PI - 0.5);
+  picture(group, b, M, screens.art(91, true), -6.77, y + 1.9, -5.1, HALF, 1.5, 1.0);
+  // Scriptwriting: a writing desk under the dormer window
+  desk(b, M, 0, y, -1.75, Math.PI, 1.9, 0.85); contact(group, M, 0, y + 0.02, -1.8, 2.4, 1.4); rug(b, M, 0, y, -3.0, 2.6, 1.8);
+  laptop(b, group, M, screens.script(), 0.14, top, -1.82, Math.PI + 0.1); put('book_encyclopedia_set_01', 0.88, top, -1.55, Math.PI, 0.95); put('desk_lamp_arm_01', -0.72, top + 0.06, -1.6, 2.6, 0.75);
+  [0, 1, 2].forEach((i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.297), M.print(screens.page())); p.rotation.set(-HALF, 0, Math.PI + 0.28 - i * 0.16); p.position.set(-0.32 + i * 0.012, top + 0.002 + i * 0.0012, -1.95); group.add(p); });
+  b.add(M.brass, new THREE.CylinderGeometry(0.005, 0.003, 0.14, 10), -0.2, top + 0.012, -2.0, 0.4, 0, HALF);
+  bookcase(b, M, 3.75, y, -9.6, 53); bookcase(b, M, -2.3, y, -1.33, 29, 1.5, 2.2); tree(b, group, M, -6.25, y, -9.1, 1.8); tree(b, group, M, 1.9, y, -1.6, 1.8); picture(group, b, M, screens.art(94), 5.67, y + 1.7, -9.77, 0, 0.95, 1.2); picture(group, b, M, screens.art(97, true), -1.1, y + 1.75, -9.77, 0, 1.3, 0.92); put('modern_ceiling_lamp_01', -1.2, y + 1.75, -5.6, 0, 1);
+  b.into(group);
+}
