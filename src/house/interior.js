@@ -9,6 +9,35 @@ const HALF = Math.PI / 2;
 function backlight(group, M, color, x, y, z, ry, w, h) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.wash(color)); m.position.set(x, y, z); m.rotation.y = ry; group.add(m); }
 const bulb = (group, M, x, y, z, size) => { const s = new THREE.Sprite(M.halo); s.position.set(x, y, z); s.scale.setScalar(size); group.add(s); };
 
+// A flat slab with rounded corners, standing on y = 0 with its face at z = 0.
+function slab(w, h, d, r) {
+  const s = new THREE.Shape(), x = w / 2, e = 0.0012, k = r - e;
+  s.moveTo(-x + r, e); s.lineTo(x - r, e); s.absarc(x - r, r, k, -HALF, 0); s.lineTo(x - e, h - r); s.absarc(x - r, h - r, k, 0, HALF); s.lineTo(-x + r, h - e); s.absarc(-x + r, h - r, k, HALF, Math.PI); s.lineTo(-x + e, r); s.absarc(-x + r, r, k, Math.PI, Math.PI * 1.5);
+  return new THREE.ExtrudeGeometry(s, { depth: d - e * 2, bevelThickness: e, bevelSize: e, bevelSegments: 2, curveSegments: 10 }).translate(0, 0, e - d);
+}
+// Metal body, black glass, lit screen. `rim` is the black border; returns the leaning frame for extras.
+function device(b, group, M, image, x, y, z, ry, lean, w, h, d, r, rim) {
+  const frame = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-lean, ry, 0, 'YXZ')).setPosition(x, y, z);
+  b.frame = frame; b.add(M.metal, slab(w, h, d, r)); b.add(M.gadget, slab(w - 0.005, h - 0.005, 0.003, r - 0.0025), 0, 0.0025, 0.0014); b.frame = null;
+  const lit = new THREE.Mesh(new THREE.ShapeGeometry(corners(w - rim * 2, h - rim * 2, Math.max(0.004, r - rim)), 10), M.screen(image)), p = lit.geometry.attributes.position, uv = lit.geometry.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (w - rim * 2) + 0.5, p.getY(i) / (h - rim * 2) + 0.5);
+  lit.applyMatrix4(frame.clone().multiply(new THREE.Matrix4().makeTranslation(0, h / 2, 0.0024))); group.add(lit);
+  return frame;
+}
+const corners = (w, h, r) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -HALF, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, HALF); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, HALF, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; };
+function phone(b, group, M, image, x, y, z, ry) {
+  b.frame = device(b, group, M, image, x, y + 0.02, z, ry, 0.24, 0.153, 0.316, 0.012, 0.023, 0.0055);
+  b.box(M.metal, 0.002, 0.034, 0.005, 0.0772, 0.225, -0.006); b.box(M.metal, 0.07, 0.007, 0.03, 0, -0.0035, -0.001); b.box(M.metal, 0.034, 0.17, 0.006, 0, 0.082, -0.016); // side key, ledge, spine
+  b.frame = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); b.add(M.metal, new THREE.CylinderGeometry(0.056, 0.058, 0.008, 40), 0, 0.004, -0.02); b.box(M.metal, 0.034, 0.02, 0.008, 0, 0.014, -0.012); b.frame = null;
+}
+function tablet(b, group, M, image, x, y, z, ry, w, h) {
+  const lean = 0.36; b.frame = device(b, group, M, image, x, y + 0.012, z, ry, lean, w, h, 0.0125, 0.024, 0.017);
+  b.add(M.glassy, new THREE.CylinderGeometry(0.0028, 0.0028, 0.001, 18), 0, h - 0.0088, 0.0022, 0, HALF); b.add(M.metal, slab(0.05, 0.004, 0.004, 0.0019), w / 2 - 0.07, h - 0.001, -0.004); // camera, power key
+  b.frame = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
+  b.add(M.key, slab(w + 0.006, 0.17, 0.006, 0.012), 0, 0, -0.215, 0, 0.46); b.box(M.key, w + 0.006, 0.006, 0.25, 0, 0.003, -0.09); b.box(M.key, w + 0.006, 0.016, 0.008, 0, 0.008, 0.014); // folio case
+  b.add(M.linen, new THREE.CylinderGeometry(0.0045, 0.0045, 0.17, 18), 0.03, 0.0048, 0.12, 0.12, 0, HALF); b.add(M.metal, new THREE.CylinderGeometry(0.0045, 0.0012, 0.016, 18), -0.0624, 0.0048, 0.1312, 0.12, 0, -HALF); b.frame = null; // pencil
+}
+
 // A slim modern monitor; its screen lights itself.
 function monitor(b, group, M, image, x, y, z, ry, w = 0.82, glow = null) {
   const h = w * 0.5625, s = Math.sin(ry), c = Math.cos(ry), at = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
@@ -112,7 +141,7 @@ export function furnishGround(group, M, put) {
     ['mirrorless', tx + 0.08, top, -7.32, 0.3, 1.35], ['cinema', tx - 0.02, top, -7.82, 0.42, 1, 0.24], ['drone', tx + 0.46, top, -7.62, -0.45, 1.2], ['action', tx - 0.24, top, -7.4, 0.3, 1.4],
     ['cinema', tx + 1.38, 0, -7.55, -0.75, 1.15, 1.12],
   ]); contact(group, M, tx + 1.38, 0.004, -7.55, 1.1, 1.1);
-  put('potted_plant_04', tx - 0.66, top, -7.82, 0.4, 1.05); put('desk_lamp_arm_01', tx + 0.8, top + 0.07, -7.85, -0.9, 0.72);
+  put('potted_plant_04', tx - 0.66, top, -7.82, 0.4, 1.05); put('desk_lamp_arm_01', tx + 0.8, top + 0.07, -7.85, 2.5, 0.72);
   for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.13), M.print(screens.art(40 + i, true))); p.rotation.set(-HALF, 0, 0.45 - i * 0.32); p.position.set(tx - 0.62 + i * 0.075, top + 0.002 + i * 0.0014, -7.4 + (i % 2) * 0.04); p.receiveShadow = true; group.add(p); }
   picture(group, b, M, screens.art(29, true), tx, 2.0, -9.77, 0, 1.5, 1.05);
   put('Chandelier_03', -0.4, 3.4, -4.6, 0, 1.05); bulb(group, M, -0.4, 2.6, -4.6, 1.5);
@@ -134,7 +163,7 @@ export function furnishStudio(group, M, put) {
   // Thumbnails
   desk(b, M, -3.4, y, -9.2, 0, 1.9, 0.85); contact(group, M, -3.4, y + 0.02, -9.1, 2.4, 1.4); rug(b, M, -3.4, y, -8.2, 2.6, 1.8);
   monitor(b, group, M, screens.thumb(), -3.4, top, -9.28, 0, 0.98, '#ff7a35'); keyboard(b, M, -3.45, top, -8.95, 0); mouse(b, M, -3.1, top, -8.94);
-  put('desk_lamp_arm_01', -4.2, top + 0.07, -9.2, 0.9, 0.75); put('potted_plant_04', -2.62, top, -9.25, 0, 0.95);
+  put('desk_lamp_arm_01', -4.2, top + 0.07, -9.2, -2.5, 0.75); put('potted_plant_04', -2.62, top, -9.25, 0, 0.95);
   // Graphic design: pen tablet and printed posters
   desk(b, M, -6.3, y, -4.7, HALF, 2.0, 0.85); contact(group, M, -6.2, y + 0.02, -4.7, 1.4, 2.5);
   monitor(b, group, M, screens.graphic(), -6.42, top, -4.75, HALF, 0.92, '#16b8a0');
@@ -154,7 +183,7 @@ export function furnishAttic(group, M, put) {
   // Motion graphics
   rug(b, M, 1.0, y, -8.1, 3.2, 2.2); desk(b, M, 1.0, y, -9.2, 0, 2.2, 0.9); contact(group, M, 1.0, y + 0.02, -9.1, 2.8, 1.5);
   monitor(b, group, M, screens.motion(), 1.0, top, -9.3, 0, 1.12, '#a03cff'); keyboard(b, M, 0.95, top, -8.95, 0); mouse(b, M, 1.3, top, -8.94);
-  put('desk_lamp_arm_01', 1.86, top + 0.07, -9.2, -0.8, 0.75); put('brass_vase_03', 0.12, top, -9.2, 0, 1.2);
+  put('desk_lamp_arm_01', 1.86, top + 0.07, -9.2, 2.5, 0.75); put('brass_vase_03', 0.12, top, -9.2, 0, 1.2);
   // Web development: laptop and a second screen
   desk(b, M, -3.2, y, -9.2, 0, 2.0, 0.85); contact(group, M, -3.2, y + 0.02, -9.1, 2.5, 1.4); rug(b, M, -3.2, y, -8.2, 2.6, 1.8);
   monitor(b, group, M, screens.code(), -3.42, top, -9.34, 0.1, 0.9, '#1fa2ff');
@@ -162,15 +191,15 @@ export function furnishAttic(group, M, put) {
   keyboard(b, M, -3.45, top, -8.95, 0); put('potted_plant_04', -4.0, top, -9.2, 1, 1);
   // Social media: lounge corner with phones and a planner
   rug(b, M, -5.3, y, -5.1, 2.8, 3.2); put('round_wooden_table_01', -5.6, y, -5.1, 0, 0.72); contact(group, M, -5.6, y + 0.02, -5.1, 1.6, 1.6);
-  const ty = y + 0.72, tilt = new THREE.Group();
-  [[-5.62, -5.0, 0.95], [-5.52, -5.3, 1.3]].forEach(([x, z, ry], i) => { const ph = new THREE.Group(); ph.position.set(x, ty + 0.012, z); ph.rotation.set(-0.3, ry, 0, 'YXZ'); const body = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.25, 0.011), M.gadget); body.position.y = 0.125; const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.236), M.screen(screens.social())); scr.position.set(0, 0.125, 0.0062); const st = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.008), M.metal); st.position.set(0, 0.06, -0.045); st.rotation.x = 0.55; ph.add(body, scr, st); if (i === 0) ph.scale.setScalar(1.12); tilt.add(ph); });
-  group.add(tilt);
-  const plan = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.009, 0.24), M.gadget); plan.position.set(-5.3, ty + 0.006, -4.98); plan.rotation.y = HALF - 0.25; const planFace = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.21), M.screen(screens.planner())); planFace.rotation.x = -HALF; planFace.position.y = 0.0052; plan.add(planFace); group.add(plan);
-  put('brass_vase_03', -5.92, ty, -5.2, 0, 1.1); put('modern_arm_chair_01', -5.7, y, -6.75, 0.35); put('modern_arm_chair_01', -5.8, y, -3.3, Math.PI - 0.5);
+  const ty = y + 0.72;
+  tablet(b, group, M, screens.watch(), -5.7, ty, -5.1, HALF, 0.47, 0.324);
+  phone(b, group, M, screens.instagram(), -5.4, ty, -4.77, HALF + 0.22);
+  phone(b, group, M, screens.channel(), -5.4, ty, -5.43, HALF - 0.22);
+  put('brass_vase_03', -5.93, ty, -5.42, 0, 1.1); put('modern_arm_chair_01', -5.7, y, -6.75, 0.35); put('modern_arm_chair_01', -5.8, y, -3.3, Math.PI - 0.5);
   picture(group, b, M, screens.art(91, true), -6.77, y + 1.9, -5.1, HALF, 1.5, 1.0);
   // Scriptwriting: a writing desk under the dormer window
   desk(b, M, 0, y, -1.75, Math.PI, 1.9, 0.85); contact(group, M, 0, y + 0.02, -1.8, 2.4, 1.4); rug(b, M, 0, y, -3.0, 2.6, 1.8);
-  laptop(b, group, M, screens.script(), 0.14, top, -1.82, Math.PI + 0.1); put('book_encyclopedia_set_01', 0.88, top, -1.55, Math.PI, 0.95); put('desk_lamp_arm_01', -0.72, top + 0.06, -1.6, 2.6, 0.75);
+  laptop(b, group, M, screens.script(), 0.14, top, -1.82, Math.PI + 0.1); put('book_encyclopedia_set_01', 0.88, top, -1.55, Math.PI, 0.95); put('desk_lamp_arm_01', -0.72, top + 0.06, -1.6, -0.6, 0.75);
   [0, 1, 2].forEach((i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.297), M.print(screens.page())); p.rotation.set(-HALF, 0, Math.PI + 0.28 - i * 0.16); p.position.set(-0.32 + i * 0.012, top + 0.002 + i * 0.0012, -1.95); group.add(p); });
   b.add(M.brass, new THREE.CylinderGeometry(0.005, 0.003, 0.14, 10), -0.2, top + 0.012, -2.0, 0.4, 0, HALF);
   bookcase(b, M, 3.75, y, -9.6, 53); bookcase(b, M, -2.3, y, -1.33, 29, 1.5, 2.2); tree(b, group, M, -6.25, y, -9.1, 1.8); tree(b, group, M, 1.9, y, -1.6, 1.8); picture(group, b, M, screens.art(94), 5.67, y + 1.7, -9.77, 0, 0.95, 1.2); picture(group, b, M, screens.art(97, true), -1.1, y + 1.75, -9.77, 0, 1.3, 0.92); put('modern_ceiling_lamp_01', -1.2, y + 1.75, -5.6, 0, 1);
