@@ -11,7 +11,7 @@ const Field = ({ label, children }) => <label className="block text-xs font-bold
 export default function ProfileModal({ user, profile, intro, onClose, onSaved }) {
   const [form, setForm] = useState({
     full_name: profile?.full_name || user.name || '', primary_role: profile?.primary_role || ROLES[0], city: profile?.city || 'Kathmandu',
-    rate: profile?.rate || '', available_from: profile?.available_from || '', available_to: profile?.available_to || '',
+    rate: profile?.rate || '',
   });
   const [avatar, setAvatar] = useState(null);
   const [photos, setPhotos] = useState([]);
@@ -23,10 +23,9 @@ export default function ProfileModal({ user, profile, intro, onClose, onSaved })
 
   const save = async (e) => {
     e.preventDefault();
-    if (form.available_from && form.available_to && form.available_to < form.available_from) { setError('The last free date cannot be before the first.'); return; }
     setSaving(true); setError('');
     try {
-      const row = { ...form, full_name: form.full_name.trim(), rate: form.rate.trim() || null, available_from: form.available_from || null, available_to: form.available_to || null, portfolio_urls: [...kept] };
+      const row = { ...form, full_name: form.full_name.trim(), rate: form.rate.trim() || null, portfolio_urls: [...kept] };
       if (avatar) row.avatar_url = await uploadMedia(avatar, 'avatars');
       for (const file of photos) row.portfolio_urls.push(await uploadMedia(file, 'portfolios'));
       const table = supabase.from('profiles');
@@ -56,8 +55,6 @@ export default function ProfileModal({ user, profile, intro, onClose, onSaved })
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="City"><input required value={form.city} onChange={set('city')} className={FIELD} /></Field>
             <Field label="Rate"><input value={form.rate} onChange={set('rate')} placeholder="e.g. NPR 3,500 / day" className={FIELD} /></Field>
-            <Field label="Free from"><input type="date" value={form.available_from} onChange={set('available_from')} className={FIELD} /></Field>
-            <Field label="Free until"><input type="date" min={form.available_from || undefined} value={form.available_to} onChange={set('available_to')} className={FIELD} /></Field>
           </div>
           <Field label={profile?.avatar_url ? 'Change profile photo' : 'Profile photo'}><input type="file" accept="image/*" onChange={(e) => setAvatar(e.target.files?.[0] || null)} className={FILE} /></Field>
           <Field label="Add work samples"><input type="file" accept="image/*" multiple onChange={(e) => setPhotos([...e.target.files])} className={FILE} /></Field>

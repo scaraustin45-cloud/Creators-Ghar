@@ -10,20 +10,10 @@ function formatDateLabel(dateStr) {
   return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-function formatAvailabilityRange(fromStr, toStr) {
-  const fromLabel = formatDateLabel(fromStr);
-  const toLabel = formatDateLabel(toStr);
-  if (fromLabel && toLabel) return `${fromLabel} – ${toLabel}`;
-  if (fromLabel) return `From ${fromLabel}`;
-  if (toLabel) return `Until ${toLabel}`;
-  return null;
-}
-
 export function CreatorModal({ creator, isMe, onClose, onHire }) {
   if (!creator) return null;
 
   const portfolio = Array.isArray(creator.portfolioUrls) ? creator.portfolioUrls : [];
-  const availabilityText = formatAvailabilityRange(creator.availableFrom, creator.availableTo);
 
   return (
     <div className="cg-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
@@ -60,12 +50,6 @@ export function CreatorModal({ creator, isMe, onClose, onHire }) {
         <div className="mt-5 rounded-2xl border border-stone-200/80 bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-bold tracking-wider text-slate-400 uppercase">Primary Role</p>
-            {availabilityText && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                Available: {availabilityText}
-              </span>
-            )}
           </div>
           <p className="mt-1.5 text-base font-bold text-[#0B0F19]">{creator.role}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -122,13 +106,9 @@ export function CreatorModal({ creator, isMe, onClose, onHire }) {
 // Sends an offer to a freelancer, or an application when `freelancer.jobId` is set.
 export function HireModal({ freelancer, user, onClose }) {
   const applying = Boolean(freelancer?.jobId);
-  const availabilityText = freelancer
-    ? formatAvailabilityRange(freelancer.availableFrom, freelancer.availableTo)
-    : null;
-
   const [clientName, setClientName] = useState(user?.name || '');
   const [clientContact, setClientContact] = useState(user?.email || '');
-  const [proposedDate, setProposedDate] = useState(freelancer?.availableFrom >= today() ? freelancer.availableFrom : '');
+  const [proposedDate, setProposedDate] = useState(freelancer?.jobDate >= today() ? freelancer.jobDate : '');
   const [offeredBudget, setOfferedBudget] = useState(freelancer?.rate || '');
   const [projectDetails, setProjectDetails] = useState('');
   const [sending, setSending] = useState(false);
@@ -171,10 +151,10 @@ export function HireModal({ freelancer, user, onClose }) {
           </button>
         </div>
 
-        {(availabilityText || freelancer.rate) && (
+        {(applying || freelancer.rate) && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200/80 bg-white px-3.5 py-2.5 text-xs">
             <span className="font-bold text-emerald-700">
-              {applying ? `Posted by ${freelancer.name}` : availabilityText ? `Available: ${availabilityText}` : 'Check schedule'}
+              {applying ? `Posted by ${freelancer.name}` : freelancer.role}
             </span>
             <span className="font-extrabold text-slate-800">
               {applying ? 'Budget' : 'Rate'}: {freelancer.rate || 'Negotiable'}
@@ -224,10 +204,10 @@ export function HireModal({ freelancer, user, onClose }) {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold text-slate-700">Shoot / Work Date</label>
+                <label className="block text-xs font-bold text-slate-700">{applying ? 'Date You Can Work' : 'Shoot / Work Date'}</label>
                 <input
                   type="date"
-                  required={!applying}
+                  required
                   min={today()}
                   value={proposedDate}
                   onChange={(e) => setProposedDate(e.target.value)}
@@ -459,8 +439,6 @@ export function JoinModal({ role, submitted, notice, onSwitch, onClose, onSubmit
   const [primaryRole, setPrimaryRole] = useState('Video Editing (Premiere / DaVinci)');
   const [city, setCity] = useState('Kathmandu');
   const [rate, setRate] = useState('NPR 3,500 / day');
-  const [availableFrom, setAvailableFrom] = useState('');
-  const [availableTo, setAvailableTo] = useState('');
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState('');
   const [portfolioFiles, setPortfolioFiles] = useState([]);
@@ -486,11 +464,6 @@ export function JoinModal({ role, submitted, notice, onSwitch, onClose, onSubmit
     e.preventDefault();
     setErrorMsg('');
 
-    if (availableFrom && availableTo && availableTo < availableFrom) {
-      setErrorMsg('Available To date cannot be earlier than Available From date.');
-      return;
-    }
-
     if (role !== 'Login') {
       setSaving(true);
       try {
@@ -500,7 +473,7 @@ export function JoinModal({ role, submitted, notice, onSwitch, onClose, onSubmit
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { full_name: fullName.trim(), account_type: role, primary_role: primaryRole, city, rate, available_from: availableFrom, available_to: availableTo },
+            data: { full_name: fullName.trim(), account_type: role, primary_role: primaryRole, city, rate },
           },
         });
         if (error) throw error;
@@ -659,31 +632,6 @@ export function JoinModal({ role, submitted, notice, onSwitch, onClose, onSubmit
                       placeholder="e.g. NPR 3,500 / day"
                       className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
                     />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700">Available Dates (Optional Range)</label>
-                  <div className="mt-1 grid grid-cols-2 gap-2.5">
-                    <div>
-                      <span className="block text-[11px] text-slate-500">Available From</span>
-                      <input
-                        type="date"
-                        value={availableFrom}
-                        onChange={(e) => setAvailableFrom(e.target.value)}
-                        className="mt-0.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs transition focus:border-amber-500 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <span className="block text-[11px] text-slate-500">Available To</span>
-                      <input
-                        type="date"
-                        min={availableFrom || undefined}
-                        value={availableTo}
-                        onChange={(e) => setAvailableTo(e.target.value)}
-                        className="mt-0.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs transition focus:border-amber-500 focus:outline-none"
-                      />
-                    </div>
                   </div>
                 </div>
 

@@ -11,22 +11,6 @@ const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
 const FREELANCER_PHOTO_URL = '/freelancer.jpg';
 const CREATOR_PHOTO_URL = '/creator.jpg';
 
-function formatDateLabel(dateStr) {
-  if (!dateStr) return null;
-  const parsed = new Date(`${dateStr}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function formatAvailabilityRange(fromStr, toStr) {
-  const fromLabel = formatDateLabel(fromStr);
-  const toLabel = formatDateLabel(toStr);
-  if (fromLabel && toLabel) return `${fromLabel} – ${toLabel}`;
-  if (fromLabel) return `From ${fromLabel}`;
-  if (toLabel) return `Until ${toLabel}`;
-  return null;
-}
-
 // The profiles table has no category column, so derive it from the chosen role.
 const categoryFromRole = (role = '') => {
   if (/video edit/i.test(role)) return 'Video Editing';
@@ -105,8 +89,6 @@ export default function App() {
           rate: row.rate || 'Negotiable',
           badge: 'New member',
           skills: [],
-          availableFrom: row.available_from || null,
-          availableTo: row.available_to || null,
           avatarColor: 'from-amber-500 to-orange-600',
           avatarUrl: row.avatar_url || null,
           portfolioUrls: Array.isArray(row.portfolio_urls) ? row.portfolio_urls : [],
@@ -221,7 +203,7 @@ export default function App() {
         setTab={setActiveTab}
         onStatus={updateBookingStatus}
         onView={setSelectedCreator}
-        onApply={(job) => members('Log in to apply, so the creator can answer you.', () => setHireTarget({ jobId: job.jobId, title: job.title, name: job.creator, availableFrom: job.shootDate || '', rate: job.budget || '' }))}
+        onApply={(job) => members('Log in to apply, so the creator can answer you.', () => setHireTarget({ jobId: job.jobId, title: job.title, name: job.creator, jobDate: job.shootDate || '', rate: job.budget || '' }))}
       />
 
       <div className="cg-modals">

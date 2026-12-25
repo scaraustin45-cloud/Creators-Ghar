@@ -3,7 +3,7 @@ import { supabase } from './supabaseClient';
 export const ROLES = ['Video Editing (Premiere / DaVinci)', 'YouTube Thumbnail & Graphic Design', 'Cameraman / Drone Operator', 'Scriptwriting & Content Strategy', 'Web & App Development', 'YouTube Creator / Brand'];
 
 // Named one by one so private columns (email) are never requested.
-export const PROFILE_COLUMNS = 'id, created_at, user_id, account_type, full_name, primary_role, city, rate, available_from, available_to, avatar_url, portfolio_urls';
+export const PROFILE_COLUMNS = 'id, created_at, user_id, account_type, full_name, primary_role, city, rate, avatar_url, portfolio_urls';
 
 export const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
 
@@ -21,7 +21,7 @@ async function load(account) {
   if (!m.primary_role) return { profile: null, created: false };
   const { data, error } = await supabase.from('profiles').insert([{
     user_id: account.id, account_type: m.account_type || 'Freelancer', full_name: m.full_name, primary_role: m.primary_role,
-    city: m.city || null, rate: m.rate || null, available_from: m.available_from || null, available_to: m.available_to || null, portfolio_urls: [],
+    city: m.city || null, rate: m.rate || null, portfolio_urls: [],
   }]).select(PROFILE_COLUMNS);
   if (error?.code === '23505') return { profile: await findProfile(account.id), created: false }; // another tab was first
   if (error) throw error;
