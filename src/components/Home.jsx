@@ -2,12 +2,13 @@ import { useRef, useState } from 'react';
 import HouseWalk from './HouseWalk';
 import JoinButton from './JoinButton';
 import Dashboard from './Dashboard';
+import Jobs from './Jobs';
 import NotificationBell from './NotificationBell';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
 
 const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
 
-export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onNews, tab, setTab, onStatus, onView, onApply }) {
+export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, tab, setTab, onStatus, onView, onApply }) {
   useFlyIn();
   const [cat, setCat] = useState(null);
   const talent = cat === null ? creators : creators.filter((c) => CATS[cat][1].test([c.role, c.category, ...(c.skills || [])].join(' ')));
@@ -63,13 +64,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
             ))}</div>
           </>)}
 
-          {tab === 'jobs' && <div className="jobs">{jobs.map((j) => (
-            <article key={j.id}>
-              <div><h3>{j.title}{!String(j.id).startsWith('job-') && <em>Sample</em>}</h3><p>{j.tag}, posted by {j.creator}</p><p>{j.shootDate ? `Shoot date ${j.shootDate}` : 'Flexible date'}</p></div>
-              <strong>{j.budget}</strong>
-              {j.userId && j.userId !== user?.id ? <button className="btn small" onClick={() => onApply(j)}>Apply</button> : <span className="empty">{j.userId ? 'Your job' : 'Not taking applications'}</span>}
-            </article>
-          ))}</div>}
+          {tab === 'jobs' && <Jobs jobs={jobs} me={user?.id} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
 
           {tab === 'bookings' && <Dashboard user={user} profile={profile} bookings={bookings} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onLogout={onLogout} />}
         </section>

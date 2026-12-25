@@ -15,7 +15,8 @@ grant insert (user_id, account_type, full_name, primary_role, city, rate, availa
       update (full_name, primary_role, city, rate, available_from, available_to, avatar_url, portfolio_urls)
   on public.profiles to authenticated;
 grant select on public.gigs to anon, authenticated;
-grant insert (user_id, title, creator_name, category_tag, shoot_date, budget, cover_url) on public.gigs to authenticated;
+grant insert (user_id, title, creator_name, category_tag, shoot_date, budget, cover_url),
+      update (title, creator_name, category_tag, shoot_date, budget, cover_url) on public.gigs to authenticated;
 notify pgrst, 'reload schema';
 commit;
 

@@ -28,6 +28,7 @@ export default function App() {
   const [selectedCreator, setSelectedCreator] = useState(null);
   const [hireTarget, setHireTarget] = useState(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
+  const [editJob, setEditJob] = useState(null);
   const [joinModalRole, setJoinModalRole] = useState(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [dbProfiles, setDbProfiles] = useState([]);
@@ -117,7 +118,7 @@ export default function App() {
         shootDate: row.shoot_date || null,
         budget: row.budget,
         coverUrl: row.cover_url || null,
-        posted: 'Just now',
+        createdAt: row.created_at,
       }));
       setDbJobs(formatted);
     }
@@ -152,6 +153,12 @@ export default function App() {
     const start = setTimeout(() => { loadInquiries(); refreshProfile(); });
     return () => { clearTimeout(start); setProfile(null); setDbInquiries([]); setProfileModal(null); };
   }, [userId, loadInquiries, refreshProfile]);
+
+  const deleteJob = async (job) => {
+    const { error } = await supabase.rpc('delete_job', { p_gig: job.jobId });
+    if (!error) { fetchJobs(); loadInquiries(); }
+    return error?.message;
+  };
 
   const handleLogout = () => {
     supabase.auth.signOut();
@@ -198,6 +205,8 @@ export default function App() {
         bookings={currentUser ? dbInquiries : []}
         profile={profile}
         onEditProfile={() => setProfileModal({})}
+        onEditJob={setEditJob}
+        onDeleteJob={deleteJob}
         onNews={loadInquiries}
         tab={activeTab}
         setTab={setActiveTab}
@@ -231,12 +240,14 @@ export default function App() {
         />
       )}
 
-      {postJobOpen && currentUser && (
+      {(postJobOpen || editJob) && currentUser && (
         <PostJobModal
+          key={editJob?.jobId || 'new'}
+          job={editJob}
           userId={currentUser.id}
           isOpen
           defaultCreatorName={profile?.full_name || currentUser.name}
-          onClose={() => setPostJobOpen(false)}
+          onClose={() => { setPostJobOpen(false); setEditJob(null); }}
           onJobPosted={() => {
             fetchJobs();
             setActiveTab('jobs');

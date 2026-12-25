@@ -85,6 +85,26 @@ body { margin: 0; background: #0a0d13; }
 .jobs article { display: grid; grid-template-columns: 1fr auto auto; gap: 28px; align-items: center; padding: 26px 0; border-top: 1px solid var(--line); }
 .empty { color: var(--mute); }
 
+/* Job board */
+.kinds { display: flex; flex-wrap: wrap; gap: 4px 26px; margin: -14px 0 30px; } .kinds button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--mute); font-size: 1rem; transition: color .2s; } .kinds button:hover { color: var(--bone); } .kinds button[aria-pressed='true'] { color: var(--lamp); }
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.board article { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--ink-3); transition: border-color .35s, box-shadow .35s; }
+.board article:hover { border-color: rgba(233, 184, 114, .6); box-shadow: 0 26px 60px rgba(0, 0, 0, .45); }
+.job-pic { position: relative; overflow: hidden; aspect-ratio: 16 / 10; background: var(--ink); } .job-pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .9s cubic-bezier(.2, .7, .2, 1); } .board article:hover img { scale: 1.05; }
+.job-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 13, 19, .8), transparent 45%); }
+.job-pic span { position: absolute; z-index: 1; left: 22px; bottom: 14px; color: var(--bone); font-weight: 600; } .job-pic span[data-soon] { color: var(--lamp); }
+.job-info { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 20px 22px 22px; } .job-info p { margin: 0; color: var(--mute); font-size: .95rem; } .job-info .job-kind { color: var(--lamp); }
+.board h3 { font-size: 1.28rem; overflow-wrap: anywhere; }
+.job-info footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 18px; } .job-info strong { font: 1.55rem/1.15 Gloock, serif; }
+.board article[data-closed] :is(img, h3, strong) { opacity: .55; }
+.job-manage { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; } .job-manage .link { min-height: 44px; } .job-manage p { flex-basis: 100%; } .job-manage .booking-error { color: #ff9c8f; }
+.btn.danger { background: #d9604f; border-color: #d9604f; color: #160706; } .btn.danger:hover { background: #ec7b6b; border-color: #ec7b6b; }
+.show-closed { display: block; margin: 34px auto 0; min-height: 44px; }
+/* The first job gets the big frame */
+.board article:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: 1.55fr 1fr; background: linear-gradient(120deg, #241d15, var(--ink-3) 60%); }
+.board article:first-child .job-pic { aspect-ratio: auto; min-height: 430px; } .board article:first-child .job-pic img { position: absolute; inset: 0; }
+.board article:first-child .job-info { justify-content: center; gap: 14px; padding: 40px 44px; } .board article:first-child h3 { font: clamp(1.9rem, 3vw, 2.9rem)/1.1 Gloock, serif; } .board article:first-child footer { margin-top: 14px; } .board article:first-child strong { font-size: 2.1rem; }
+
 /* Dashboard */
 .me { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-bottom: 48px; } .me > div { flex: 1 1 240px; }
 .me img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; } .me p { margin: 0; color: var(--mute); }
@@ -130,9 +150,12 @@ body { margin: 0; background: #0a0d13; }
   .join { width: 100%; }
   .how, .why { grid-template-columns: 1fr; }
   .wrap { padding: 80px 20px; } #marketplace { padding-inline: 20px; }
+  .board { grid-template-columns: 1fr 1fr; } .board article:first-child { display: flex; } .board article:first-child .job-pic { min-height: 0; aspect-ratio: 16 / 10; } .board article:first-child .job-info { padding: 24px; }
   .jobs article, .why li { grid-template-columns: 1fr; gap: 10px; justify-items: start; }
 }
+@media (max-width: 620px) { .board { grid-template-columns: 1fr; } .kinds { margin-top: -8px; } }
 @media (prefers-reduced-motion: reduce) {
+  .board article:hover img { scale: 1; }
   html { scroll-behavior: auto; }
   .cg *, .cg *::before, .cg *::after { animation: none !important; }
 }

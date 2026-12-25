@@ -257,14 +257,15 @@ export function HireModal({ freelancer, user, onClose }) {
   );
 }
 
-export function PostJobModal({ isOpen, userId, defaultCreatorName = '', onClose, onJobPosted }) {
-  const [title, setTitle] = useState('');
-  const [creatorName, setCreatorName] = useState(defaultCreatorName);
-  const [categoryTag, setCategoryTag] = useState('Video Editing');
-  const [shootDate, setShootDate] = useState('');
-  const [budget, setBudget] = useState('NPR 5,000');
+// Posts a new job, or edits an existing one when `job` is given.
+export function PostJobModal({ isOpen, job, userId, defaultCreatorName = '', onClose, onJobPosted }) {
+  const [title, setTitle] = useState(job?.title || '');
+  const [creatorName, setCreatorName] = useState(job?.creator || defaultCreatorName);
+  const [categoryTag, setCategoryTag] = useState(job?.tag || 'Video Editing');
+  const [shootDate, setShootDate] = useState(job?.shootDate || '');
+  const [budget, setBudget] = useState(job?.budget || 'NPR 5,000');
   const [coverFile, setCoverFile] = useState(null);
-  const [coverPreview, setCoverPreview] = useState('');
+  const [coverPreview, setCoverPreview] = useState(job?.coverUrl || '');
   const [posting, setPosting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -282,25 +283,25 @@ export function PostJobModal({ isOpen, userId, defaultCreatorName = '', onClose,
     setErrorMsg('');
 
     try {
-      let coverUrl = null;
+      let coverUrl = job && coverPreview ? job.coverUrl : null;
       if (coverFile) {
         coverUrl = await uploadMedia(coverFile, 'gigs');
       }
 
-      const { error } = await supabase.from('gigs').insert([
-        {
-          user_id: userId,
+      const details = {
           title,
           creator_name: creatorName || defaultCreatorName || 'Creator',
           category_tag: categoryTag,
           shoot_date: shootDate || null,
           budget,
           cover_url: coverUrl,
-        },
-      ]);
+      };
+      const { data, error } = await (job
+        ? supabase.from('gigs').update(details).eq('id', job.jobId).select('id')
+        : supabase.from('gigs').insert([{ user_id: userId, ...details }]).select('id'));
 
-      if (error) {
-        setErrorMsg(error.message);
+      if (error || !data.length) {
+        setErrorMsg(error?.message || 'Your changes were not saved. Log in again and retry.');
       } else {
         setTitle('');
         setShootDate('');
@@ -322,7 +323,7 @@ export function PostJobModal({ isOpen, userId, defaultCreatorName = '', onClose,
         <div className="flex items-center justify-between">
           <div>
             <span className="text-[11px] font-extrabold tracking-wider text-amber-700 uppercase">Creator Job Board</span>
-            <h3 className="text-xl font-bold text-[#0B0F19]">Post a New Job</h3>
+            <h3 className="text-xl font-bold text-[#0B0F19]">{job ? 'Edit your job' : 'Post a New Job'}</h3>
           </div>
           <button
             onClick={onClose}
@@ -365,6 +366,7 @@ export function PostJobModal({ isOpen, userId, defaultCreatorName = '', onClose,
                 onChange={(e) => setCategoryTag(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               >
+                {!['Video Editing', 'Thumbnail Design', 'Production & Camera', 'Scriptwriting', 'Web & App Dev'].includes(categoryTag) && <option>{categoryTag}</option>}
                 <option>Video Editing</option>
                 <option>Thumbnail Design</option>
                 <option>Production &amp; Camera</option>
@@ -412,6 +414,8 @@ export function PostJobModal({ isOpen, userId, defaultCreatorName = '', onClose,
                 className="cg-card-enter mt-2.5 h-32 w-full rounded-2xl border border-stone-200 object-cover"
               />
             )}
+            {coverPreview && <button type="button" onClick={() => { setCoverFile(null); setCoverPreview(''); }} className="mt-2 text-sm text-slate-700 underline">Remove this photo</button>}
+            {!coverPreview && <p className="mt-2 text-xs text-slate-500">Without a photo, your job shows a picture from the 3D house.</p>}
           </div>
 
           {errorMsg && <p className="text-xs font-semibold text-red-600">{errorMsg}</p>}
@@ -421,7 +425,7 @@ export function PostJobModal({ isOpen, userId, defaultCreatorName = '', onClose,
             disabled={posting}
             className="cg-btn-fancy w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25 disabled:opacity-60"
           >
-            {posting ? 'Uploading & Publishing...' : 'Publish Job'}
+            {posting ? 'Saving...' : job ? 'Save changes' : 'Publish Job'}
           </button>
         </form>
       </div>
