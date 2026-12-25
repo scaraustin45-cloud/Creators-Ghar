@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { uploadMedia } from '../lib/uploadMedia';
+import { ensureProfile, ROLES, today } from '../lib/profile';
 
 function formatDateLabel(dateStr) {
   if (!dateStr) return null;
@@ -18,7 +19,7 @@ function formatAvailabilityRange(fromStr, toStr) {
   return null;
 }
 
-export function CreatorModal({ creator, onClose, onHire }) {
+export function CreatorModal({ creator, isMe, onClose, onHire }) {
   if (!creator) return null;
 
   const portfolio = Array.isArray(creator.portfolioUrls) ? creator.portfolioUrls : [];
@@ -104,26 +105,30 @@ export function CreatorModal({ creator, onClose, onHire }) {
             <p className="text-xs font-medium text-slate-500">Starting Rate</p>
             <p className="font-display text-lg font-bold text-amber-700">{creator.rate}</p>
           </div>
-          <button
+          {!creator.userId || isMe ? (
+            <p className="max-w-[210px] text-right text-xs text-slate-500">{isMe ? 'This is your profile.' : creator.isDbProfile ? 'Not linked to an account yet, so they can’t be booked.' : 'This is a sample profile, so it can’t be booked.'}</p>
+          ) : <button
             onClick={() => onHire(creator)}
             className="cg-btn-fancy rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-6 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25"
           >
             Hire &amp; Negotiate
-          </button>
+          </button>}
         </div>
       </div>
     </div>
   );
 }
 
-export function HireModal({ freelancer, onClose }) {
+// Sends an offer to a freelancer, or an application when `freelancer.jobId` is set.
+export function HireModal({ freelancer, user, onClose }) {
+  const applying = Boolean(freelancer?.jobId);
   const availabilityText = freelancer
     ? formatAvailabilityRange(freelancer.availableFrom, freelancer.availableTo)
     : null;
 
-  const [clientName, setClientName] = useState('');
-  const [clientContact, setClientContact] = useState('');
-  const [proposedDate, setProposedDate] = useState(freelancer?.availableFrom || '');
+  const [clientName, setClientName] = useState(user?.name || '');
+  const [clientContact, setClientContact] = useState(user?.email || '');
+  const [proposedDate, setProposedDate] = useState(freelancer?.availableFrom >= today() ? freelancer.availableFrom : '');
   const [offeredBudget, setOfferedBudget] = useState(freelancer?.rate || '');
   const [projectDetails, setProjectDetails] = useState('');
   const [sending, setSending] = useState(false);
@@ -137,17 +142,10 @@ export function HireModal({ freelancer, onClose }) {
     setSending(true);
     setErrorMsg('');
 
-    const { error } = await supabase.from('inquiries').insert([
-  {
-    freelancer_name: freelancer.name,
-    client_name: clientName,
-    client_contact: clientContact,
-    proposed_date: proposedDate || null,
-    offered_budget: offeredBudget || null,
-    project_details: projectDetails,
-    status: 'pending',
-  },
-]);
+    const details = { p_name: clientName, p_contact: clientContact, p_date: proposedDate || null, p_budget: offeredBudget, p_details: projectDetails };
+    const { error } = await (applying
+      ? supabase.rpc('apply_to_job', { p_gig: freelancer.jobId, ...details })
+      : supabase.rpc('send_offer', { p_profile: freelancer.profileId, ...details }));
 
     setSending(false);
     if (error) {
@@ -162,8 +160,8 @@ export function HireModal({ freelancer, onClose }) {
       <div className="cg-spring-modal w-full max-w-md rounded-3xl border border-stone-200 bg-[#FAF8F4] p-6 shadow-2xl sm:p-8">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-extrabold tracking-wider text-amber-700 uppercase">Book &amp; Negotiate</span>
-            <h3 className="text-xl font-bold text-[#0B0F19]">Message {freelancer.name}</h3>
+            <span className="text-[11px] font-extrabold tracking-wider text-amber-700 uppercase">{applying ? 'Apply for this job' : 'Book & Negotiate'}</span>
+            <h3 className="text-xl font-bold text-[#0B0F19]">{applying ? freelancer.title : `Message ${freelancer.name}`}</h3>
           </div>
           <button
             onClick={onClose}
@@ -176,20 +174,20 @@ export function HireModal({ freelancer, onClose }) {
         {(availabilityText || freelancer.rate) && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200/80 bg-white px-3.5 py-2.5 text-xs">
             <span className="font-bold text-emerald-700">
-              {availabilityText ? `Available: ${availabilityText}` : 'Check schedule'}
+              {applying ? `Posted by ${freelancer.name}` : availabilityText ? `Available: ${availabilityText}` : 'Check schedule'}
             </span>
             <span className="font-extrabold text-slate-800">
-              Rate: {freelancer.rate || 'Negotiable'}
+              {applying ? 'Budget' : 'Rate'}: {freelancer.rate || 'Negotiable'}
             </span>
           </div>
         )}
 
         {sent ? (
           <div className="cg-card-enter mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-            <p className="font-display text-base font-bold text-emerald-800">Offer Sent to {freelancer.name}!</p>
+            <p className="font-display text-base font-bold text-emerald-800">{applying ? 'Application sent!' : `Offer Sent to ${freelancer.name}!`}</p>
             <p className="mt-1 text-xs text-emerald-700">
               {proposedDate ? `Date: ${formatDateLabel(proposedDate)} • ` : ''}
-              {offeredBudget ? `Offer: ${offeredBudget}` : 'Saved to Creators Ghar database.'}
+              Offer: {offeredBudget}. {freelancer.name} has been notified. You’ll get a notification when they answer.
             </p>
             <button
               onClick={onClose}
@@ -229,7 +227,8 @@ export function HireModal({ freelancer, onClose }) {
                 <label className="block text-xs font-bold text-slate-700">Shoot / Work Date</label>
                 <input
                   type="date"
-                  required
+                  required={!applying}
+                  min={today()}
                   value={proposedDate}
                   onChange={(e) => setProposedDate(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
@@ -237,7 +236,7 @@ export function HireModal({ freelancer, onClose }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700">Your Offer (NPR)</label>
+                <label className="block text-xs font-bold text-slate-700">{applying ? 'Your Rate (NPR)' : 'Your Offer (NPR)'}</label>
                 <input
                   type="text"
                   required
@@ -250,13 +249,14 @@ export function HireModal({ freelancer, onClose }) {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700">Job Details &amp; Negotiation Notes</label>
+              <label className="block text-xs font-bold text-slate-700">{applying ? 'Why are you a good fit?' : 'Job Details & Negotiation Notes'}</label>
               <textarea
                 rows={3}
                 required
                 value={projectDetails}
                 onChange={(e) => setProjectDetails(e.target.value)}
-                placeholder="Share shoot location, timing, and counter-offer or negotiation notes..."
+                maxLength={2000}
+                placeholder={applying ? 'Share your experience, links to your work, and when you can start...' : 'Share shoot location, timing, and counter-offer or negotiation notes...'}
                 className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
               />
             </div>
@@ -268,7 +268,7 @@ export function HireModal({ freelancer, onClose }) {
               disabled={sending}
               className="cg-btn-fancy w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25 disabled:opacity-60"
             >
-              {sending ? 'Sending Offer...' : 'Send Date & Offer'}
+              {sending ? 'Sending...' : applying ? 'Send application' : 'Send Date & Offer'}
             </button>
           </form>
         )}
@@ -277,7 +277,7 @@ export function HireModal({ freelancer, onClose }) {
   );
 }
 
-export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPosted }) {
+export function PostJobModal({ isOpen, userId, defaultCreatorName = '', onClose, onJobPosted }) {
   const [title, setTitle] = useState('');
   const [creatorName, setCreatorName] = useState(defaultCreatorName);
   const [categoryTag, setCategoryTag] = useState('Video Editing');
@@ -309,6 +309,7 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
 
       const { error } = await supabase.from('gigs').insert([
         {
+          user_id: userId,
           title,
           creator_name: creatorName || defaultCreatorName || 'Creator',
           category_tag: categoryTag,
@@ -448,7 +449,10 @@ export function PostJobModal({ isOpen, defaultCreatorName = '', onClose, onJobPo
   );
 }
 
-export function JoinModal({ role, submitted, onClose, onSubmit }) {
+export function JoinModal({ role, submitted, notice, onSwitch, onClose, onSubmit }) {
+  const [checkEmail, setCheckEmail] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resent, setResent] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -490,73 +494,39 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
     if (role !== 'Login') {
       setSaving(true);
       try {
-        // Create the account first (or reuse it if an earlier try got this far).
-        const { data: current } = await supabase.auth.getSession();
-        let account = current.session?.user;
-
-        if (account?.email !== email.trim().toLowerCase()) {
-          const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: { data: { full_name: fullName, account_type: role } },
-          });
-          if (error) throw error;
-          if (!data.session) {
-            throw new Error('Please confirm your email, then log in.');
-          }
-          account = data.user;
-        }
-
-        const { data: existing, error: lookupError } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('user_id', account.id)
-          .limit(1);
-        if (lookupError) throw lookupError;
-        if (existing.length) throw new Error('This account already has a profile.');
-
-        let avatarUrl = null;
-        if (avatarFile) {
-          avatarUrl = await uploadMedia(avatarFile, 'avatars');
-        }
-
-        const uploadedPortfolioUrls = [];
-        for (const file of portfolioFiles) {
-          const url = await uploadMedia(file, 'portfolios');
-          if (url) uploadedPortfolioUrls.push(url);
-        }
-
-        const profilePayload = {
-           user_id: account.id,
-          account_type: role,
-          full_name: fullName,
-          primary_role: primaryRole,
-          city,
-          rate: rate || null,
-          available_from: availableFrom || null,
-          available_to: availableTo || null,
-          avatar_url: avatarUrl,
-          portfolio_urls: uploadedPortfolioUrls,
-        };
-
-        const { error } = await supabase.from('profiles').insert([profilePayload]);
-
-        if (error) {
-          setErrorMsg(error.message);
+        // The form travels with the account, so the profile survives the email confirmation step.
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { full_name: fullName.trim(), account_type: role, primary_role: primaryRole, city, rate, available_from: availableFrom, available_to: availableTo },
+          },
+        });
+        if (error) throw error;
+        // Supabase answers this way when the email is already registered.
+        if (data.user && !data.session && data.user.identities?.length === 0) throw new Error('This email already has an account. Log in instead.');
+        if (!data.session) {
+          setCheckEmail(true);
           setSaving(false);
           return;
         }
 
+        const { profile } = await ensureProfile(data.user);
+        const photos = {};
+        if (avatarFile) photos.avatar_url = await uploadMedia(avatarFile, 'avatars');
+        if (portfolioFiles.length) {
+          photos.portfolio_urls = [];
+          for (const file of portfolioFiles) photos.portfolio_urls.push(await uploadMedia(file, 'portfolios'));
+        }
+        if (profile && Object.keys(photos).length) {
+          const { error: photoError } = await supabase.from('profiles').update(photos).eq('id', profile.id);
+          if (photoError) throw photoError;
+        }
         setSaving(false);
-        onSubmit(e, {
-          avatarUrl,
-          portfolioUrls: uploadedPortfolioUrls,
-          rate,
-          availableFrom,
-          availableTo,
-        });
+        onSubmit();
       } catch (err) {
-        setErrorMsg(err.message || 'Failed to upload photos');
+        setErrorMsg(err.message || 'Could not create your account');
         setSaving(false);
       }
       return;
@@ -566,10 +536,17 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setSaving(false);
     if (error) {
-      setErrorMsg(error.message);
+      const waiting = error.code === 'email_not_confirmed';
+      setUnconfirmed(waiting);
+      setErrorMsg(waiting ? 'Please open the link in your confirmation email first.' : error.message);
       return;
     }
     onSubmit();
+  };
+
+  const resend = async () => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
+    setResent(error ? error.message : 'Sent. Check your spam folder too.');
   };
 
   return (
@@ -587,7 +564,16 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
           </button>
         </div>
 
-        {submitted ? (
+        {notice && !submitted && !checkEmail && <p className="mt-4 text-sm text-slate-600">{notice}</p>}
+
+        {checkEmail ? (
+          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+            <p className="text-base font-bold text-emerald-800">Check your email</p>
+            <p className="mt-2 text-sm text-emerald-700">We sent a link to {email}. Open it to finish. Your profile is saved and goes live as soon as you confirm{avatarFile || portfolioFiles.length ? ', then you can add your photos' : ''}.</p>
+            <button type="button" onClick={resend} className="mt-3 text-sm text-slate-700 underline">Send the email again</button>
+            {resent && <p role="status" className="mt-2 text-xs text-slate-600">{resent}</p>}
+          </div>
+        ) : submitted ? (
           <div className="cg-card-enter mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
             <p className="font-display text-base font-bold text-emerald-800">You’re In!</p>
             <p className="mt-1 text-xs text-emerald-700">Your profile is now live on Creators Ghar.</p>
@@ -647,12 +633,7 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
                     onChange={(e) => setPrimaryRole(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
                   >
-                    <option>Video Editing (Premiere / DaVinci)</option>
-                    <option>YouTube Thumbnail &amp; Graphic Design</option>
-                    <option>Cameraman / Drone Operator</option>
-                    <option>Scriptwriting &amp; Content Strategy</option>
-                    <option>Web &amp; App Development</option>
-                    <option>YouTube Creator / Brand</option>
+                    {ROLES.map((r) => <option key={r}>{r}</option>)}
                   </select>
                 </div>
 
@@ -757,8 +738,13 @@ export function JoinModal({ role, submitted, onClose, onSubmit }) {
               disabled={saving}
               className="cg-btn-fancy w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 font-display text-sm font-bold text-[#050712] shadow-lg shadow-amber-500/25 disabled:opacity-60"
             >
-              {saving ? 'Uploading & Saving...' : role === 'Login' ? 'Continue to Creators Ghar' : 'Create Profile'}
+              {saving ? (role === 'Login' ? 'Logging in...' : 'Creating your profile...') : role === 'Login' ? 'Continue to Creators Ghar' : 'Create Profile'}
             </button>
+            {unconfirmed && <button type="button" onClick={resend} className="text-sm text-slate-700 underline">Send the confirmation email again</button>}
+            {resent && <p role="status" className="text-xs text-slate-600">{resent}</p>}
+            <p className="text-center text-sm text-slate-600">
+              {role === 'Login' ? <>New here? Join as a <button type="button" className="underline" onClick={() => onSwitch('Creator')}>creator</button> or <button type="button" className="underline" onClick={() => onSwitch('Freelancer')}>freelancer</button></> : <>Already have an account? <button type="button" className="underline" onClick={() => onSwitch('Login')}>Log in</button></>}
+            </p>
           </form>
         )}
       </div>

@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
 import { CreatorModal, HireModal, JoinModal, PostJobModal } from './components/Modals';
 import { supabase } from './lib/supabaseClient';
+import { ensureProfile, PROFILE_COLUMNS } from './lib/profile';
+import ProfileModal from './components/ProfileModal';
 import Home from './components/Home';
 import './redesign.css';
 const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
@@ -48,23 +50,24 @@ export default function App() {
   const [dbJobs, setDbJobs] = useState([]);
   const [dbInquiries, setDbInquiries] = useState([]);
 
-  const loadInquiries = async () => {
+  const [profile, setProfile] = useState(null);
+  const [profileModal, setProfileModal] = useState(null);
+  const [joinNotice, setJoinNotice] = useState('');
+  const afterLogin = useRef(null);
+
+  // The database only returns bookings the logged-in person is part of.
+  const loadInquiries = useCallback(async () => {
     const { data } = await supabase
       .from('inquiries')
       .select('*')
       .order('created_at', { ascending: false });
-    if (data) setDbInquiries(data);
-  };
-
-  useEffect(() => {
-    loadInquiries();
+    setDbInquiries(data || []);
   }, []);
 
   const updateBookingStatus = async (id, status, rating = null) => {
-    const updates = { status };
-    if (rating) updates.rating = rating;
-    const { error } = await supabase.from('inquiries').update(updates).eq('id', id);
-    if (!error) loadInquiries();
+    const { error } = await supabase.rpc('set_booking_status', { p_booking: id, p_status: status, p_rating: rating });
+    loadInquiries();
+    return error?.message;
   };
 
   const [currentUser, setCurrentUser] = useState(null);
@@ -75,7 +78,7 @@ export default function App() {
       const account = session?.user;
       setCurrentUser(
         account
-          ? { name: account.user_metadata?.full_name || account.email }
+          ? { id: account.id, email: account.email, name: account.user_metadata?.full_name || account.email, accountType: account.user_metadata?.account_type || 'Freelancer', account }
           : null,
       );
     });
@@ -85,7 +88,7 @@ export default function App() {
   const fetchProfiles = async () => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select(PROFILE_COLUMNS)
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -93,6 +96,8 @@ export default function App() {
         .filter((row) => !/creator/i.test(row.account_type || ''))
         .map((row) => ({
           id: `db-${row.id}`,
+          profileId: row.id,
+          userId: row.user_id,
           name: row.full_name,
           role: row.primary_role || '',
           category: categoryFromRole(row.primary_role),
@@ -116,12 +121,14 @@ export default function App() {
   const fetchJobs = async () => {
     const { data, error } = await supabase
       .from('gigs')
-      .select('id, created_at, title, creator_name, category_tag, shoot_date, budget, cover_url')
+      .select('id, created_at, user_id, title, creator_name, category_tag, shoot_date, budget, cover_url')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
       const formatted = data.map((row) => ({
         id: `job-${row.id}`,
+        jobId: row.id,
+        userId: row.user_id,
         title: row.title,
         creator: row.creator_name,
         tag: row.category_tag,
@@ -138,6 +145,31 @@ export default function App() {
     fetchProfiles();
     fetchJobs();
   }, []);
+
+  // On login: fetch bookings, and find or create this person's profile.
+  const account = currentUser?.account;
+  const userId = currentUser?.id;
+  const accountRef = useRef(null);
+  useEffect(() => { accountRef.current = account; }, [account]);
+  const refreshProfile = useCallback(async () => {
+    const mine = accountRef.current;
+    if (!mine) return;
+    try {
+      const { profile: found, created } = await ensureProfile(mine);
+      if (accountRef.current?.id !== mine.id) return;
+      setProfile(found);
+      if (created) setProfileModal({ intro: 'Your profile is live. Add a photo and some work samples so creators notice you.' });
+      else if (!found) setProfileModal({ intro: 'One last step: finish your profile so people can find you.' });
+      fetchProfiles();
+    } catch (err) {
+      console.error('Could not load your profile:', err.message);
+    }
+  }, []);
+  useEffect(() => {
+    if (!userId) return undefined;
+    const start = setTimeout(() => { loadInquiries(); refreshProfile(); });
+    return () => { clearTimeout(start); setProfile(null); setDbInquiries([]); setProfileModal(null); };
+  }, [userId, loadInquiries, refreshProfile]);
 
   const handleLogout = () => {
     supabase.auth.signOut();
@@ -157,9 +189,18 @@ export default function App() {
     return matchesCategory && matchesSearch;
   });
 
-  const openJoin = (role) => {
+  const openJoin = (role, notice = '') => {
+    if (currentUser && role !== 'Login') { setProfileModal({}); return; } // already a member: open their profile
+    afterLogin.current = null;
+    setJoinNotice(notice);
     setFormSubmitted(false);
     setJoinModalRole(role);
+  };
+  // Runs `action` now, or straight after logging in.
+  const members = (notice, action) => {
+    if (currentUser) { action(); return; }
+    openJoin('Login', notice);
+    afterLogin.current = action;
   };
 
   return (
@@ -168,16 +209,19 @@ export default function App() {
         user={currentUser}
         onLogout={handleLogout}
         onJoin={openJoin}
-        onPostJob={() => setPostJobOpen(true)}
+        onPostJob={() => members('Log in to post a job, so freelancers can reach you.', () => setPostJobOpen(true))}
         youtube={MRXETRI_YOUTUBE_URL}
         creators={allCreators}
         jobs={allJobs}
-        deals={dbInquiries}
+        bookings={currentUser ? dbInquiries : []}
+        profile={profile}
+        onEditProfile={() => setProfileModal({})}
+        onNews={loadInquiries}
         tab={activeTab}
         setTab={setActiveTab}
         onStatus={updateBookingStatus}
         onView={setSelectedCreator}
-        onApply={(job) => setHireTarget({ name: job.creator, availableFrom: job.shootDate || '', rate: job.budget || '' })}
+        onApply={(job) => members('Log in to apply, so the creator can answer you.', () => setHireTarget({ jobId: job.jobId, title: job.title, name: job.creator, availableFrom: job.shootDate || '', rate: job.budget || '' }))}
       />
 
       <div className="cg-modals">
@@ -185,16 +229,18 @@ export default function App() {
       {selectedCreator && (
         <CreatorModal
           creator={selectedCreator}
+          isMe={Boolean(currentUser) && selectedCreator.userId === currentUser.id}
           onClose={() => setSelectedCreator(null)}
           onHire={(target) => {
             setSelectedCreator(null);
-            setHireTarget(target);
+            members(`Log in to book ${target.name}, so they can answer you.`, () => setHireTarget(target));
           }}
         />
       )}
 
-      {hireTarget && (
+      {hireTarget && currentUser && (
         <HireModal
+          user={currentUser}
           freelancer={hireTarget}
           onClose={() => {
             setHireTarget(null);
@@ -203,10 +249,11 @@ export default function App() {
         />
       )}
 
-      {postJobOpen && (
+      {postJobOpen && currentUser && (
         <PostJobModal
+          userId={currentUser.id}
           isOpen
-          defaultCreatorName={currentUser?.name || ''}
+          defaultCreatorName={profile?.full_name || currentUser.name}
           onClose={() => setPostJobOpen(false)}
           onJobPosted={() => {
             fetchJobs();
@@ -219,13 +266,33 @@ export default function App() {
         <JoinModal
           role={joinModalRole}
           submitted={formSubmitted}
+          notice={joinNotice}
+          onSwitch={(role) => setJoinModalRole(role)}
           onClose={() => setJoinModalRole(null)}
           onSubmit={() => {
             if (joinModalRole === 'Login') {
               setJoinModalRole(null);
+              afterLogin.current?.();
+              afterLogin.current = null;
               return;
             }
             setFormSubmitted(true);
+            setProfileModal(null);
+            refreshProfile();
+          }}
+        />
+      )}
+
+      {profileModal && currentUser && !joinModalRole && (
+        <ProfileModal
+          key={profile?.id || 'new'}
+          user={currentUser}
+          profile={profile}
+          intro={profileModal.intro}
+          onClose={() => setProfileModal(null)}
+          onSaved={(saved) => {
+            setProfile(saved);
+            setProfileModal(null);
             fetchProfiles();
           }}
         />

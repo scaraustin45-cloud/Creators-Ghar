@@ -57,6 +57,10 @@
   .walk-caption p { margin: 6px 0 8px; font-size: 1rem; } .walk-caption ul { margin-bottom: 16px; font-size: .95rem; }
   .walk-skip { top: 84px; bottom: auto; }
   .cg:has(.walk[data-inside='false']) .fab { display: none; }
+  /* Without 3D, stack the page so the craft buttons never cover the join buttons. */
+  .walk[data-state='failed'], .walk[data-state='failed'] .walk-stage { height: auto; min-height: 100svh; }
+  .walk[data-state='failed'] .hero-copy { position: relative; left: 0; right: 0; bottom: 0; padding: 120px 20px 28px; }
+  .walk[data-state='failed'] .walk-list { position: relative; left: 0; right: 0; bottom: 0; padding: 0 20px 40px; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) { .hero-copy { top: calc(50% + 36px); translate: 0 -50%; } .hero-copy h1 { font-size: 2.1rem; } .hero-copy p { margin: 8px 0 12px; font-size: .95rem; } .hero-copy .join { width: min(100%, 300px); padding-block: 6px; } .hero-copy .join i { width: 42px; height: 42px; } .walk-hint { display: none; } .walk-caption { padding-top: 60px; } .walk-caption h2 { font-size: 2rem; } .walk-caption ul { margin-bottom: 12px; } }
 @media (max-aspect-ratio: 1/1) and (max-height: 720px) {

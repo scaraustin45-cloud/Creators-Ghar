@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import HouseWalk from './HouseWalk';
 import JoinButton from './JoinButton';
+import Dashboard from './Dashboard';
+import NotificationBell from './NotificationBell';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
 
 const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
-const NEXT = { pending: [['Accept', 'accepted'], ['Reject', 'rejected']], accepted: [['Mark delivered', 'delivered']], delivered: [['Complete and rate 5★', 'completed', 5]] };
 
-export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, deals, tab, setTab, onStatus, onView, onApply }) {
+export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onNews, tab, setTab, onStatus, onView, onApply }) {
   useFlyIn();
   const [cat, setCat] = useState(null);
   const talent = cat === null ? creators : creators.filter((c) => CATS[cat][1].test([c.role, c.category, ...(c.skills || [])].join(' ')));
@@ -14,13 +15,15 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
   const pickCraft = (i) => { setCat(i); setTab('freelancers'); requestAnimationFrame(() => document.getElementById('marketplace')?.scrollIntoView({ behavior: 'instant' })); };
   const go = (next) => { setTab(next); document.getElementById('marketplace')?.scrollIntoView(); };
 
+  const openBooking = (id) => { go('bookings'); setTimeout(() => document.getElementById(`booking-${id}`)?.scrollIntoView({ block: 'center' }), 500); };
+
   return (
     <>
       <header className="bar">
         <a href="#" className="brand">Creators <b>Ghar</b></a>
         <nav><a href="#marketplace" onClick={() => setTab('freelancers')}>Talent</a><a href="#marketplace" onClick={() => setTab('jobs')}>Opportunities</a><button type="button" onClick={() => walk.current?.walkTo(0)}>Crafts</button><a href="#how">How it works</a><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
         <div className="actions">
-          {user ? (<><span className="who" title={user.name}><i>{user.name[0].toUpperCase()}</i>{user.name}</span><button className="link" onClick={() => go('bookings')}>My dashboard</button><button className="link" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
+          {user ? (<><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} /><button className="who" title="My dashboard" aria-label="My dashboard" onClick={() => go('bookings')}><i>{user.name[0].toUpperCase()}</i><span>My dashboard</span></button><button className="link logout" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
         </div>
       </header>
 
@@ -42,9 +45,9 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
 
         <section id="marketplace" className="wrap">
           <div className="head">
-            <h2>{tab === 'jobs' ? 'Featured opportunities' : tab === 'bookings' ? 'Your bookings' : 'Talent'}</h2>
+            <h2>{tab === 'jobs' ? 'Featured opportunities' : tab === 'bookings' ? 'My dashboard' : 'Talent'}</h2>
             {tab === 'jobs' && <button className="btn small" onClick={onPostJob}>Post a job</button>}
-            <div className="tabs">{[['freelancers', 'Freelancers'], ['jobs', 'Jobs'], ['bookings', 'Bookings']].map(([k, label]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
+            <div className="tabs">{[['freelancers', 'Freelancers'], ['jobs', 'Jobs'], ['bookings', 'My dashboard']].map(([k, label]) => <button key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
           </div>
 
           {tab === 'freelancers' && (<>
@@ -64,20 +67,11 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
             <article key={j.id}>
               <div><h3>{j.title}{!String(j.id).startsWith('job-') && <em>Sample</em>}</h3><p>{j.tag}, posted by {j.creator}</p><p>{j.shootDate ? `Shoot date ${j.shootDate}` : 'Flexible date'}</p></div>
               <strong>{j.budget}</strong>
-              <button className="btn small" onClick={() => onApply(j)}>Apply</button>
+              {j.userId && j.userId !== user?.id ? <button className="btn small" onClick={() => onApply(j)}>Apply</button> : <span className="empty">{j.userId ? 'Your job' : 'Not taking applications'}</span>}
             </article>
           ))}</div>}
 
-          {tab === 'bookings' && <div className="jobs">
-            {!deals.length && <p className="empty">No bookings to show yet. Private bookings arrive with secure accounts.</p>}
-            {deals.map((d) => (
-              <article key={d.id}>
-                <div><h3>{d.freelancer_name} and {d.client_name}</h3><p>{d.project_details}</p><p>Status: {d.status || 'pending'}</p></div>
-                <strong>{d.offered_budget && `NPR ${d.offered_budget}`}</strong>
-                <span className="row">{(NEXT[d.status || 'pending'] || []).map(([label, status, rating]) => <button key={status} className="btn ghost small" onClick={() => onStatus(d.id, status, rating)}>{label}</button>)}</span>
-              </article>
-            ))}
-          </div>}
+          {tab === 'bookings' && <Dashboard user={user} profile={profile} bookings={bookings} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onLogout={onLogout} />}
         </section>
 
         <section className="wrap why">
