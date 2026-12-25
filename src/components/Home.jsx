@@ -3,6 +3,7 @@ import HouseWalk from './HouseWalk';
 import JoinButton from './JoinButton';
 import Dashboard from './Dashboard';
 import Jobs from './Jobs';
+import Inbox from './Inbox';
 import NotificationBell from './NotificationBell';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
 
@@ -24,7 +25,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
         <a href="#" className="brand">Creators <b>Ghar</b></a>
         <nav><a href="#marketplace" onClick={() => setTab('freelancers')}>Talent</a><a href="#marketplace" onClick={() => setTab('jobs')}>Opportunities</a><button type="button" onClick={() => walk.current?.walkTo(0)}>Crafts</button><a href="#how">How it works</a><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
         <div className="actions">
-          {user ? (<><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} onChat={(id) => { go('bookings'); onChat(id); }} /><button className="who" title="My dashboard" aria-label="My dashboard" onClick={() => go('bookings')}><i>{user.name[0].toUpperCase()}</i><span>My dashboard</span></button><button className="link logout" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
+          {user ? (<><Inbox key={`dm-${user.id}`} me={user.id} bookings={bookings} unseen={unseen} onChat={onChat} /><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} onChat={(id) => { go('bookings'); onChat(id); }} /><button className="who" title="My dashboard" aria-label="My dashboard" onClick={() => go('bookings')}><i>{user.name[0].toUpperCase()}</i><span>My dashboard</span></button><button className="link logout" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
         </div>
       </header>
 

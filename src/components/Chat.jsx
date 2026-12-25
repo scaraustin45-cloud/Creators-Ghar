@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { canRecord, openFiles, sendFile, shrinkPhoto } from '../lib/chatFiles';
+import { Attachment, ReportForm, VoiceRecorder } from './ChatExtras';
 
 const PAGE = 100;
+const OFFLINE = 'Could not load the messages. Check your internet and try again.';
 const time = (iso) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 function day(iso) {
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86400000);
@@ -16,6 +19,10 @@ export default function Chat({ booking, me, onRead, onClose }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [files, setFiles] = useState({});
+  const [recording, setRecording] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const links = useRef({}), picker = useRef(null);
   const list = useRef(null), box = useRef(null), latest = useRef(0), limit = useRef(PAGE), atEnd = useRef(true), read = useRef(onRead), close = useRef(onClose);
   useEffect(() => { read.current = onRead; close.current = onClose; });
 
@@ -24,12 +31,13 @@ export default function Chat({ booking, me, onRead, onClose }) {
 
   const load = useCallback(async () => {
     const turn = ++latest.current;
-    const { data, error: failed } = await supabase.from('messages').select('id, created_at, sender_id, body, read_at').eq('booking_id', booking.id).order('created_at', { ascending: false }).limit(limit.current);
+    const { data, error: failed } = await supabase.from('messages').select('*').eq('booking_id', booking.id).order('created_at', { ascending: false }).limit(limit.current);
     if (turn !== latest.current) return;
-    if (failed) { setError('Could not load the messages. Check your internet and try again.'); return; }
-    setError('');
+    if (failed) { setError(OFFLINE); return; }
+    setError((now) => (now === OFFLINE ? '' : now));
     setMore(data.length === limit.current);
     setMessages([...data].reverse());
+    openFiles(data, links.current).then((fresh) => { if (fresh !== links.current) { links.current = fresh; setFiles(fresh); } });
     if (!document.hidden && data.some((m) => m.sender_id !== me && !m.read_at)) {
       const { error: unread } = await supabase.rpc('read_messages', { p_booking: booking.id });
       if (!unread) read.current();
@@ -56,17 +64,36 @@ export default function Chat({ booking, me, onRead, onClose }) {
 
   // Follow new messages, unless the person has scrolled up to read older ones.
   const last = messages?.at(-1)?.id;
-  useLayoutEffect(() => { if (atEnd.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [last]);
+  useLayoutEffect(() => { if (atEnd.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [last, files, reporting]);
 
   const send = async (e) => {
     e?.preventDefault();
     if (sending || !text.trim()) return;
-    setSending(true);
+    setSending(true); setError('');
     const { error: failed } = await supabase.rpc('send_message', { p_booking: booking.id, p_body: text });
     if (failed) setError(failed.message || 'Your message was not sent. Try again.');
     else { setText(''); atEnd.current = true; await load(); }
     setSending(false);
     box.current?.focus();
+  };
+  const sendAll = async (jobs) => {
+    setSending(true); setError('');
+    let sent = true;
+    try { for (const job of jobs) await job(); } catch (err) { setError(err.message); sent = false; }
+    atEnd.current = true;
+    await load();
+    setSending(false);
+    return sent;
+  };
+  const pick = (e) => {
+    const photos = [...e.target.files].slice(0, 10);
+    e.target.value = '';
+    if (photos.length) sendAll(photos.map((p) => async () => sendFile(booking.id, await shrinkPhoto(p), 'photo')));
+  };
+  const sendVoice = async (take) => {
+    const sent = await sendAll([() => sendFile(booking.id, take.blob, 'voice', take.seconds)]);
+    if (sent) setRecording(false);
+    return sent;
   };
   const onKey = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) send(e);
@@ -75,13 +102,15 @@ export default function Chat({ booking, me, onRead, onClose }) {
   const lastMine = messages?.findLast((m) => m.sender_id === me);
 
   return (
-    <div className="chat-back" onPointerDown={(e) => { if (e.target === e.currentTarget && !text.trim()) onClose(); }}>
+    <div className="chat-back" onPointerDown={(e) => { if (e.target === e.currentTarget && !text.trim() && !recording && !reporting) onClose(); }}>
       <section className="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title">
         <header>
           <div><h3 id="chat-title">{other}</h3><p>{booking.project_details}</p></div>
+          <button type="button" className="link" aria-expanded={reporting} onClick={() => { setRecording(false); setReporting(!reporting); }}>Report</button>
           <button type="button" aria-label="Close chat" onClick={onClose}>✕</button>
         </header>
-        <div className="chat-list" ref={list} tabIndex={0} role="log" aria-label="Messages" onScroll={(e) => { const l = e.currentTarget; atEnd.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60; }}>
+        {reporting && <ReportForm bookingId={booking.id} other={other} onBack={() => setReporting(false)} />}
+        <div className="chat-list" hidden={reporting} ref={list} tabIndex={0} role="log" aria-label="Messages" onScroll={(e) => { const l = e.currentTarget; atEnd.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60; }}>
           {more && <button type="button" className="link" onClick={older}>Show older messages</button>}
           {!messages && !error && <p className="chat-note">Loading messages...</p>}
           {messages?.length === 0 && <p className="chat-note">{closed ? 'No messages were sent.' : `Say hello to ${other}. Talk about the work, the time and the place.`}</p>}
@@ -90,16 +119,19 @@ export default function Chat({ booking, me, onRead, onClose }) {
             return (
               <div key={m.id} className="chat-row" data-mine={mine || undefined}>
                 {newDay && <p className="chat-note">{day(m.created_at)}</p>}
-                <p className="chat-text">{withLinks(m.body)}</p>
+                {m.attachment_path ? <Attachment message={m} url={files[m.attachment_path]?.url} /> : <p className="chat-text">{withLinks(m.body)}</p>}
                 <small>{time(m.created_at)}{m === lastMine && m.read_at ? ', seen' : ''}</small>
               </div>
             );
           })}
         </div>
-        {error && <p role="alert" className="chat-error">{error}</p>}
-        {closed ? <p className="chat-note chat-closed">This booking was turned down, so the chat is closed.</p> : (
+        {error && !reporting && <p role="alert" className="chat-error">{error}</p>}
+        {reporting ? null : closed ? <p className="chat-note chat-closed">This booking was turned down, so the chat is closed.</p> : recording ? <VoiceRecorder onSend={sendVoice} onError={setError} onClose={() => setRecording(false)} /> : (
           <form onSubmit={send}>
-            <textarea ref={box} rows={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder="Write a message" aria-label={`Message to ${other}`} />
+            <input ref={picker} type="file" accept="image/*" multiple hidden onChange={pick} />
+            <button type="button" className="chat-tool" aria-label="Send photos" title="Send photos" disabled={sending} onClick={() => picker.current.click()}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="8.5" cy="10" r="1.6" /><path d="m4 17 5-4 3.5 2.5L16 12l5 4.5" /></svg></button>
+            {canRecord() && <button type="button" className="chat-tool" aria-label="Record a voice message" title="Record a voice message" disabled={sending} onClick={() => { setError(''); setRecording(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg></button>}
+            <textarea ref={box} rows={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder="Message" aria-label={`Message to ${other}`} />
             <button className="btn small" disabled={sending || !text.trim()}>{sending ? 'Sending' : 'Send'}</button>
           </form>
         )}

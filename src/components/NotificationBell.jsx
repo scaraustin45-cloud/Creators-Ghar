@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-
-const ago = (iso) => {
-  const m = Math.round((Date.now() - new Date(iso)) / 60000);
-  return m < 1 ? 'Just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-};
+import { ago, useAway } from '../lib/menu';
 
 // Booking news for the logged-in person. `onNews` runs whenever something new arrives.
 export default function NotificationBell({ userId, onNews, onOpen, onChat }) {
@@ -33,12 +29,7 @@ export default function NotificationBell({ userId, onNews, onOpen, onChat }) {
     return () => { window.removeEventListener('cg:messages-read', load); clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', look); supabase.removeChannel(channel); };
   }, [userId, load]);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const away = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !box.current?.contains(e.target)) setOpen(false); };
-    document.addEventListener('pointerdown', away); document.addEventListener('keydown', away);
-    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', away); };
-  }, [open]);
+  useAway(open, setOpen, box);
 
   const unread = notes.filter((n) => !n.read_at).length;
   const toggle = async () => {
