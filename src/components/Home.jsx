@@ -8,7 +8,7 @@ import { CursorFX, Fly, Split, useFlyIn } from './Effects';
 
 const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
 
-export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, tab, setTab, onStatus, onView, onApply }) {
+export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, tab, setTab, onStatus, onView, onApply }) {
   useFlyIn();
   const [cat, setCat] = useState(null);
   const talent = cat === null ? creators : creators.filter((c) => CATS[cat][1].test([c.role, c.category, ...(c.skills || [])].join(' ')));
@@ -24,7 +24,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
         <a href="#" className="brand">Creators <b>Ghar</b></a>
         <nav><a href="#marketplace" onClick={() => setTab('freelancers')}>Talent</a><a href="#marketplace" onClick={() => setTab('jobs')}>Opportunities</a><button type="button" onClick={() => walk.current?.walkTo(0)}>Crafts</button><a href="#how">How it works</a><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
         <div className="actions">
-          {user ? (<><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} /><button className="who" title="My dashboard" aria-label="My dashboard" onClick={() => go('bookings')}><i>{user.name[0].toUpperCase()}</i><span>My dashboard</span></button><button className="link logout" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
+          {user ? (<><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} onChat={(id) => { go('bookings'); onChat(id); }} /><button className="who" title="My dashboard" aria-label="My dashboard" onClick={() => go('bookings')}><i>{user.name[0].toUpperCase()}</i><span>My dashboard</span></button><button className="link logout" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
         </div>
       </header>
 
@@ -66,7 +66,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
 
           {tab === 'jobs' && <Jobs jobs={jobs} me={user?.id} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
 
-          {tab === 'bookings' && <Dashboard user={user} profile={profile} bookings={bookings} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onLogout={onLogout} />}
+          {tab === 'bookings' && <Dashboard user={user} profile={profile} bookings={bookings} unseen={unseen} onChat={onChat} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onLogout={onLogout} />}
         </section>
 
         <section className="wrap why">

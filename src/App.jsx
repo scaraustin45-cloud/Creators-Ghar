@@ -5,6 +5,7 @@ import { supabase } from './lib/supabaseClient';
 import { ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
 import Home from './components/Home';
+import Chat from './components/Chat';
 import './redesign.css';
 const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
 
@@ -34,6 +35,8 @@ export default function App() {
   const [dbProfiles, setDbProfiles] = useState([]);
   const [dbJobs, setDbJobs] = useState([]);
   const [dbInquiries, setDbInquiries] = useState([]);
+  const [unseen, setUnseen] = useState([]);
+  const [chatId, setChatId] = useState(null);
 
   const [profile, setProfile] = useState(null);
   const [profileModal, setProfileModal] = useState(null);
@@ -42,11 +45,12 @@ export default function App() {
 
   // The database only returns bookings the logged-in person is part of.
   const loadInquiries = useCallback(async () => {
-    const { data } = await supabase
-      .from('inquiries')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const [{ data }, { data: waiting }] = await Promise.all([
+      supabase.from('inquiries').select('*').order('created_at', { ascending: false }),
+      supabase.from('messages').select('booking_id, sender_id').is('read_at', null).order('created_at', { ascending: false }).limit(500),
+    ]);
     setDbInquiries(data || []);
+    setUnseen(waiting || []);
   }, []);
 
   const updateBookingStatus = async (id, status, rating = null) => {
@@ -151,7 +155,7 @@ export default function App() {
   useEffect(() => {
     if (!userId) return undefined;
     const start = setTimeout(() => { loadInquiries(); refreshProfile(); });
-    return () => { clearTimeout(start); setProfile(null); setDbInquiries([]); setProfileModal(null); };
+    return () => { clearTimeout(start); setProfile(null); setDbInquiries([]); setUnseen([]); setChatId(null); setProfileModal(null); };
   }, [userId, loadInquiries, refreshProfile]);
 
   const deleteJob = async (job) => {
@@ -164,6 +168,7 @@ export default function App() {
     supabase.auth.signOut();
   };
 
+  const chat = currentUser && dbInquiries.find((b) => b.id === chatId);
   const allCreators = [...dbProfiles, ...CREATORS];
   const allJobs = [...dbJobs, ...LIVE_GIGS];
 
@@ -208,6 +213,8 @@ export default function App() {
         onEditJob={setEditJob}
         onDeleteJob={deleteJob}
         onNews={loadInquiries}
+        unseen={unseen}
+        onChat={setChatId}
         tab={activeTab}
         setTab={setActiveTab}
         onStatus={updateBookingStatus}
@@ -216,6 +223,16 @@ export default function App() {
       />
 
       <div className="cg-modals">
+      {chat && (
+        <Chat
+          key={chat.id}
+          booking={chat}
+          me={currentUser.id}
+          onRead={() => { loadInquiries(); window.dispatchEvent(new Event('cg:messages-read')); }}
+          onClose={() => setChatId(null)}
+        />
+      )}
+
       {/* Modals */}
       {selectedCreator && (
         <CreatorModal

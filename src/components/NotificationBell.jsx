@@ -7,7 +7,7 @@ const ago = (iso) => {
 };
 
 // Booking news for the logged-in person. `onNews` runs whenever something new arrives.
-export default function NotificationBell({ userId, onNews, onOpen }) {
+export default function NotificationBell({ userId, onNews, onOpen, onChat }) {
   const [notes, setNotes] = useState([]);
   const [open, setOpen] = useState(false);
   const box = useRef(null), newest = useRef(null), news = useRef(onNews);
@@ -29,7 +29,8 @@ export default function NotificationBell({ userId, onNews, onOpen }) {
     const look = () => { if (!document.hidden) load(); };
     const timer = setInterval(look, 60000);
     document.addEventListener('visibilitychange', look);
-    return () => { clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', look); supabase.removeChannel(channel); };
+    window.addEventListener('cg:messages-read', load);
+    return () => { window.removeEventListener('cg:messages-read', load); clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', look); supabase.removeChannel(channel); };
   }, [userId, load]);
 
   useEffect(() => {
@@ -57,9 +58,9 @@ export default function NotificationBell({ userId, onNews, onOpen }) {
       {open && (
         <div className="bell-list">
           <h3>Notifications</h3>
-          {!notes.length && <p>Nothing yet. You will see new offers and answers here.</p>}
+          {!notes.length && <p>Nothing yet. You will see new offers, answers and messages here.</p>}
           <ul>{notes.map((n) => (
-            <li key={n.id} data-fresh={!n.read_at || n.fresh || undefined}><button type="button" onClick={() => { setOpen(false); onOpen(n.booking_id); }}><strong>{n.title}</strong><span>{n.body}</span><small>{ago(n.created_at)}</small></button></li>
+            <li key={n.id} data-fresh={!n.read_at || n.fresh || undefined}><button type="button" onClick={() => { setOpen(false); (n.booking_id && n.title.startsWith('New message from ') ? onChat : onOpen)(n.booking_id); }}><strong>{n.title}</strong><span>{n.body}</span><small>{ago(n.created_at)}</small></button></li>
           ))}</ul>
         </div>
       )}

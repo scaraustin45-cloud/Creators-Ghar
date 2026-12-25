@@ -10,7 +10,7 @@ function Contact({ value }) {
   return <p>Contact: {href ? <a className="link" href={href}>{v}</a> : v}</p>;
 }
 
-function Booking({ b, me, onStatus }) {
+function Booking({ b, me, unseen, onChat, onStatus }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const hiring = b.client_id === me, sent = b.sender_id === me, status = b.status || 'pending';
@@ -35,6 +35,7 @@ function Booking({ b, me, onStatus }) {
       </div>
       <strong>{money(b.offered_budget)}</strong>
       <span className="row">
+        <button className="btn ghost small" data-new={unseen > 0 || undefined} onClick={() => onChat(b.id)}>{status === 'rejected' ? 'See messages' : 'Message'}{unseen > 0 && `, ${unseen} new`}</button>
         {status === 'pending' && !sent && <><button className="btn small" disabled={busy} onClick={() => act('accepted')}>Accept</button><button className="btn ghost small" disabled={busy} onClick={() => act('rejected')}>Reject</button></>}
         {status === 'accepted' && !hiring && <button className="btn small" disabled={busy} onClick={() => act('delivered')}>Mark delivered</button>}
         {status === 'delivered' && hiring && <span className="stars" role="group" aria-label="Complete and rate">{[1, 2, 3, 4, 5].map((n) => <button key={n} disabled={busy} aria-label={`Complete with ${n} star${n > 1 ? 's' : ''}`} onClick={() => act('completed', n)}>★</button>)}</span>}
@@ -44,7 +45,7 @@ function Booking({ b, me, onStatus }) {
 }
 
 // Only the logged-in person's own profile and bookings.
-export default function Dashboard({ user, profile, bookings, onStatus, onEdit, onLogin, onLogout }) {
+export default function Dashboard({ user, profile, bookings, unseen, onChat, onStatus, onEdit, onLogin, onLogout }) {
   if (!user) return <p className="empty">Log in to see your bookings and answers. <button className="link" onClick={onLogin}>Log in</button></p>;
   return (
     <>
@@ -56,7 +57,7 @@ export default function Dashboard({ user, profile, bookings, onStatus, onEdit, o
       {!bookings.length && <p className="empty">No bookings yet. Offers you send or receive will show up here.</p>}
       {GROUPS.map(([title, states]) => {
         const list = bookings.filter((b) => states.includes(b.status || 'pending'));
-        return list.length > 0 && <section key={title} className="jobs" aria-label={title}><h3 className="group">{title}</h3>{list.map((b) => <Booking key={b.id} b={b} me={user.id} onStatus={onStatus} />)}</section>;
+        return list.length > 0 && <section key={title} className="jobs" aria-label={title}><h3 className="group">{title}</h3>{list.map((b) => <Booking key={b.id} b={b} me={user.id} unseen={unseen.filter((m) => m.booking_id === b.id && m.sender_id !== user.id).length} onChat={onChat} onStatus={onStatus} />)}</section>;
       })}
     </>
   );
