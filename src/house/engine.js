@@ -5,9 +5,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildDoor, buildExterior, buildFloor, buildGarden, ROOM } from './architecture';
 import { furnishAttic, furnishGround, furnishStudio } from './interior';
 import { fallOff, softBlob, setPhotos, windowGlow } from './screens';
+import { createSky } from './sky';
 import { DOOR, LENGTH, sample } from './timeline';
 
-const SKY_RANGE = 5.13; // the sky picture was scaled down by this to keep its highlights
+const SKY_SEEN = 2.3; // how far into the walk the open sky is still in view
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // One set of lamps that moves with the visitor. [x, y, z, strength, colour]
@@ -18,7 +19,7 @@ const LIGHTS = [
 ];
 
 export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, calm }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const top = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 1.75);
   let ratio = top;
   renderer.setPixelRatio(ratio);
@@ -27,10 +28,11 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.autoClear = false; renderer.info.autoReset = false;
+  renderer.setClearColor(0, 0); // see-through where there is no house, so the sky behind can move on its own
 
   // Rooms and garden are lit separately, so no surface pays for lamps that never reach it.
   const indoor = new THREE.Scene(), outdoor = new THREE.Scene();
-  indoor.fog = outdoor.fog = new THREE.Fog('#141a28', 24, 70);
+  indoor.fog = outdoor.fog = new THREE.Fog('#0d1424', 24, 70);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 160);
   camera.rotation.order = 'YXZ';
 
@@ -45,7 +47,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
   // Everything the first rooms need starts downloading straight away.
   const picture = (url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => fail(new Error(url)); i.src = url; });
   const photos = Promise.all([0, 1, 2, 3].map((i) => picture(`/house/peak${i}.webp`))), logo = picture('/house/mrxetri.webp'), lettering = document.fonts?.load('118px Gloock').catch(() => {});
-  const skyFile = new THREE.TextureLoader(manager).loadAsync('/house/sky.webp');
+  const sky = createSky(canvas, manager, { low, calm });
 
   // ---------- materials ----------
   const map = (name, srgb) => { const t = images.load(`/house/t/${name}.webp`, () => { dirty = true; }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = low ? 4 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
@@ -103,7 +105,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
   const G = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, m.isMaterial ? m.clone() : m]));
 
   // ---------- lights ----------
-  const moon = new THREE.DirectionalLight('#93a6cf', 0.95);
+  const moon = new THREE.DirectionalLight('#8ea6dc', 0.8);
   moon.position.set(-14, 17, 16); moon.target.position.set(0, 3, -2);
   moon.castShadow = true; moon.shadow.mapSize.setScalar(low ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 13, bottom: -11, near: 4, far: 48 }); moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.03; moon.shadow.radius = 4; moon.shadow.autoUpdate = false;
   const porch = new THREE.PointLight('#ffb870', 11, 14, 2); porch.position.set(0, 2.5, 2.3);
@@ -115,7 +117,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
   });
   const a = new THREE.PointLight('#fff', 1, 11, 2), b = new THREE.PointLight('#fff', 1, 11, 2);
   const spot = new THREE.SpotLight('#ffe2bd', 26, 9, 0.75, 0.8, 2);
-  outdoor.add(moon, moon.target, porch); indoor.add(...keys, a, b, spot, spot.target);
+  outdoor.add(moon, moon.target, porch, new THREE.HemisphereLight('#5f78b4', '#141a22', 0.75)); outdoor.environment = room; outdoor.environmentIntensity = 0.07; indoor.add(...keys, a, b, spot, spot.target);
   let lit = -1;
   const light = (f) => {
     if (f === lit) return;
@@ -233,7 +235,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
 
   // ---------- loop: draws only while something changes ----------
   const finest = Math.min(window.devicePixelRatio || 1, low ? 2.5 : 2);
-  let rest = 0, sharp = false;
+  let rest = 0, sharp = false, turned = 0;
   let raf = 0, last = 0, active = true, spent = 0, frames = 0, before = 0, settled = false;
   // Trades sharpness for smoothness, and gives it back if sharpness was not the problem.
   const tune = (dt) => {
@@ -251,6 +253,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     const dt = Math.min(0.05, (time - last) / 1000); last = time;
     if (!active || !ready) return;
     if (warm.length) warm.shift()();
+    const drift = !calm && now < SKY_SEEN && time - turned > 30; // the Earth keeps turning while the visitor stands in the garden
     const goal = Math.min(target, GATES[furnished]), held = target > goal + 0.05;
     if (held !== waiting) { waiting = held; onWait(held); }
     const gap = goal - now, moving = Math.abs(gap) > 0.0008;
@@ -262,24 +265,22 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
       dirty = true;
       if (!warm.length) tune(dt);
     } else if (kick > 0.002) dirty = true;
-    if (!dirty) return;
+    if (!dirty) { if (drift) { sky.draw(camera, Math.min(0.1, (time - turned) / 1000)); turned = time; } return; }
     dirty = false;
     place(now, dt);
-    draw();
+    draw(); sky.draw(camera, Math.min(0.1, (time - turned) / 1000)); turned = time;
     onMove(now);
   };
 
-  const resize = () => { const r = canvas.parentElement.getBoundingClientRect(); view = [Math.max(1, r.width), Math.max(1, r.height)]; renderer.setSize(view[0], view[1], false); dirty = true; };
+  const resize = () => { const r = canvas.parentElement.getBoundingClientRect(); view = [Math.max(1, r.width), Math.max(1, r.height)]; renderer.setSize(view[0], view[1], false); sky.resize(view[0], view[1]); dirty = true; };
   const watch = new ResizeObserver(resize); watch.observe(canvas.parentElement);
   const seen = new IntersectionObserver(([e]) => { active = e.isIntersecting; dirty = true; }); seen.observe(canvas.parentElement);
   manager.onProgress = (_u, n, total) => { if (!ready) onProgress(n / total); };
 
   // The house from the garden first; rooms arrive floor by floor behind the closed door.
   (async () => {
-    const sky = await skyFile;
+    await sky.loaded;
     if (dead) return;
-    sky.mapping = THREE.EquirectangularReflectionMapping; sky.colorSpace = THREE.SRGBColorSpace;
-    indoor.background = sky; indoor.backgroundIntensity = 0.17 * SKY_RANGE; outdoor.environment = pmrem.fromEquirectangular(sky).texture; outdoor.environmentIntensity = 0.22 * SKY_RANGE;
     const jobs = [], put = placer(outside, jobs);
     [-1, 1].forEach((s) => { put('street_lamp_02', s * 1.62, 2.05, 0.02, 0, 0.62); put('planter_box_01', s * 1.62, -0.03, 1.0, 0, 0.75); });
     [-1, 1].forEach((s) => halo(s * 1.62, 2.55, 0.45, 1.3, outside));
@@ -288,7 +289,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     outside.children.forEach((o) => { if ('y' in o.userData) o.position.y = o.userData.y; });
     await renderer.compileAsync(outdoor, camera).catch(() => {});
     if (dead) return;
-    moon.shadow.needsUpdate = true; resize(); place(now, 0); draw();
+    moon.shadow.needsUpdate = true; resize(); place(now, 0); draw(); sky.draw(camera, 0);
     ready = true; dirty = true; onReady();
     const [shots, mark] = await Promise.all([photos, logo, lettering]);
     if (dead) return;
@@ -302,11 +303,11 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     clearance: (share) => { clear = share; dirty = true; },
     rooms: () => furnished,
     jump: (t) => { target = now = t; dirty = true; },
-    info: () => ({ ...renderer.info.render, ratio, now }),
+    info: () => ({ ...renderer.info.render, ratio, now, sky: sky.clock() }),
     dispose: () => {
       dead = true; cancelAnimationFrame(raf); watch.disconnect(); seen.disconnect();
       [indoor, outdoor].forEach((scene) => scene.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { if (!m) return; Object.values(m).forEach((v) => v?.isTexture && v.dispose()); m.dispose(); }); }));
-      pmrem.dispose(); renderer.dispose();
+      pmrem.dispose(); renderer.dispose(); sky.dispose();
     },
   };
 }
