@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
-import { CreatorModal, HireModal, JoinModal, PostJobModal } from './components/Modals';
+import { CreatorModal, HireModal, PostJobModal } from './components/Modals';
+import JoinModal from './components/JoinModal';
 import { supabase } from './lib/supabaseClient';
 import { ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
