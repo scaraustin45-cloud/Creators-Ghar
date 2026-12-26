@@ -1,8 +1,6 @@
 import { useState } from 'react';
+import { KINDS, kindOf } from '../lib/kinds';
 
-// Each kind of work borrows a picture from its own room in the 3D house.
-const KINDS = [['Camera', 'camera', /camera|photo|videograph|drone|production/i], ['Design', 'design', /design|thumbnail|graphic/i], ['Writing', 'writing', /writ|script/i], ['Web', 'web', /web|app|develop/i], ['Video editing', 'video', /./]];
-const kindOf = (job) => KINDS.find(([, , test]) => test.test(job.tag || ''));
 const DAY = 86400000;
 const midnight = () => new Date().setHours(0, 0, 0, 0);
 
@@ -44,7 +42,7 @@ function Job({ job, me, answers, onApply, onOpen, onEdit, onDelete }) {
   return (
     <article data-closed={(closed && !mine) || undefined}>
       <div className="job-pic">
-        <img src={job.coverUrl || `/crafts/${kindOf(job)[1]}.webp`} alt="" loading="lazy" decoding="async" />
+        <img src={job.coverUrl || `/crafts/${kindOf(job.tag)[1]}.webp`} alt="" loading="lazy" decoding="async" />
         <span data-soon={date.soon || undefined}>{date.label}</span>
       </div>
       <div className="job-info">
@@ -66,10 +64,10 @@ function Job({ job, me, answers, onApply, onOpen, onEdit, onDelete }) {
 export default function Jobs({ jobs, me, bookings, onApply, onOpen, onEdit, onDelete }) {
   const [kind, setKind] = useState('All');
   const [showClosed, setShowClosed] = useState(false);
-  const kinds = KINDS.filter((k) => jobs.some((j) => kindOf(j) === k)).map(([name]) => name);
+  const kinds = KINDS.filter((k) => jobs.some((j) => kindOf(j.tag) === k)).map(([name]) => name);
   const current = kinds.includes(kind) ? kind : 'All';
   // Open jobs first, then the samples. Closed ones stay out of the way until asked for.
-  const matching = jobs.filter((j) => current === 'All' || kindOf(j)[0] === current);
+  const matching = jobs.filter((j) => current === 'All' || kindOf(j.tag)[0] === current);
   const hidden = matching.filter((j) => isClosed(j) && !(me && j.userId === me));
   const list = [...matching.filter((j) => !hidden.includes(j)), ...(showClosed ? hidden : [])];
   return (

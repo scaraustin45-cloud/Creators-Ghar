@@ -3,6 +3,7 @@ import HouseWalk from './HouseWalk';
 import JoinButton from './JoinButton';
 import Dashboard from './Dashboard';
 import Jobs from './Jobs';
+import Talent from './Talent';
 import Inbox from './Inbox';
 import NotificationBell from './NotificationBell';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
@@ -55,14 +56,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
           {tab === 'freelancers' && (<>
             {cat !== null && <button className="link" onClick={() => setCat(null)}>Showing {CATS[cat][0]}. Show everyone</button>}
             {!talent.length && <p className="empty">No one is listed in this craft yet. <button className="link" onClick={() => onJoin('Freelancer')}>Create the first profile</button></p>}
-            <div className="people">{talent.map((c) => (
-              <article key={c.id}>
-                {c.avatarUrl ? <img src={c.avatarUrl} alt="" loading="lazy" decoding="async" /> : <span className="face">{c.name?.[0]}</span>}
-                <h3>{c.name}{!c.isDbProfile && <em>Sample</em>}</h3>
-                <p>{c.role}<br />{c.location}</p>
-                <footer><strong>{c.rate}</strong><button className="btn ghost small" onClick={() => onView(c)}>View and book</button></footer>
-              </article>
-            ))}</div>
+            <Talent people={talent} onView={onView} />
           </>)}
 
           {tab === 'jobs' && <Jobs jobs={jobs} me={user?.id} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}

@@ -74,13 +74,25 @@ body { margin: 0; background: #0a0d13; }
 .head { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; margin-bottom: 40px; } .head h2 { margin-right: auto; }
 .tabs { gap: 24px; } .tabs button { min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--mute); font-size: 1rem; }
 .tabs button:hover { color: var(--bone); } .tabs button[aria-pressed='true'] { color: var(--bone); border-color: var(--lamp); }
-.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; margin-top: 12px; }
-.people article { display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid var(--line); border-radius: 10px; background: radial-gradient(260px at var(--mx, -300px) var(--my, -300px), rgba(233, 184, 114, .14), transparent), var(--ink-3); }
-.people img, .face { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 22px; margin-top: 12px; }
+.people article { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 22px 22px; border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(260px at var(--mx, -300px) var(--my, -300px), rgba(233, 184, 114, .14), transparent), var(--ink-3); cursor: pointer; transition: border-color .35s, box-shadow .35s; }
+.person-room { position: relative; align-self: stretch; overflow: hidden; height: 158px; margin: 0 -22px; border-radius: 13px 13px 0 0; background: var(--ink); } .person-room img { display: block; width: 100%; height: 100%; object-fit: cover; scale: var(--zoom); opacity: .8; transition: scale .9s cubic-bezier(.2, .7, .2, 1), opacity .5s; }
+.person-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ink-3), transparent 60%); }
+.person-face { position: relative; z-index: 1; width: 92px; height: 92px; margin-top: -62px; border-radius: 50%; box-shadow: 0 0 0 4px var(--ink-3); transform-origin: 30% 100%; transition: scale .5s cubic-bezier(.34, 1.7, .5, 1), translate .5s cubic-bezier(.34, 1.7, .5, 1), rotate .5s cubic-bezier(.34, 1.7, .5, 1), box-shadow .3s; }
+.people .person-face > * { display: grid; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; font-size: 2.5rem; }
+.people article:is(:hover, :focus-within) { z-index: 2; border-color: rgba(233, 184, 114, .6); box-shadow: 0 26px 60px rgba(0, 0, 0, .45); } .people article:is(:hover, :focus-within) .person-room img { scale: calc(var(--zoom) * 1.07); opacity: 1; }
+.people article:is(:hover, :focus-within) .person-face { scale: 1.5; translate: 0 -14px; rotate: -5deg; box-shadow: 0 0 0 3px var(--lamp), 0 18px 34px rgba(0, 0, 0, .6); }
+.people article:hover .btn { background: var(--lamp); border-color: var(--lamp); color: var(--ink); }
+.people h3 { margin-top: 8px; font-size: 1.28rem; overflow-wrap: anywhere; } .people article > strong { margin-top: auto; padding-top: 12px; font: 1.4rem/1.2 Gloock, serif; } .people .btn { align-self: stretch; margin-top: 8px; }
+/* Phones have no cursor, so the photo pops as its card passes the middle of the screen. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) { .person-face { animation: person-pop linear both; animation-timeline: view(); animation-range: cover 5% cover 95%; } } }
+@keyframes person-pop { 0%, 22% { scale: .85; } 42%, 62% { scale: 1.35; translate: 0 -10px; rotate: -4deg; box-shadow: 0 0 0 3px var(--lamp), 0 14px 28px rgba(0, 0, 0, .55); } 85%, 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .person-face, .person-room img { transition: none; } .people article:is(:hover, :focus-within) .person-face { scale: 1.2; translate: none; rotate: none; } }
+.face { width: 60px; height: 60px; border-radius: 50%; }
 .face { display: grid; place-items: center; background: #2a3445; color: var(--lamp); font: 1.7rem Gloock, serif; }
 .people p, .jobs p { margin: 0; color: var(--mute); font-size: .95rem; }
-.people footer { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 14px; }
-.people strong, .jobs strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.jobs strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cg em { margin-left: 10px; color: var(--mute); font-size: .8rem; font-style: normal; font-weight: 400; }
 .jobs article { display: grid; grid-template-columns: 1fr auto auto; gap: 28px; align-items: center; padding: 26px 0; border-top: 1px solid var(--line); }
 .empty { color: var(--mute); }
