@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { CREATORS, CATEGORIES, LIVE_GIGS } from './data/marketplaceData';
 import { CreatorModal, HireModal, PostJobModal } from './components/Modals';
 import JoinModal from './components/JoinModal';
-import { supabase } from './lib/supabaseClient';
+import { emailLink, supabase } from './lib/supabaseClient';
 import { ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
 import Home from './components/Home';
@@ -43,6 +43,7 @@ export default function App() {
   const [profileModal, setProfileModal] = useState(null);
   const [joinNotice, setJoinNotice] = useState('');
   const afterLogin = useRef(null);
+  const openedLink = useRef(false);
 
   // The database only returns bookings the logged-in person is part of.
   const loadInquiries = useCallback(async () => {
@@ -71,6 +72,14 @@ export default function App() {
           ? { id: account.id, email: account.email, name: account.user_metadata?.full_name || account.email, accountType: account.user_metadata?.account_type || 'Freelancer', account }
           : null,
       );
+      if (openedLink.current || !emailLink.kind || (emailLink.kind === 'reset' && !account)) return;
+      openedLink.current = true;
+      if (emailLink.kind === 'reset') setJoinModalRole('Reset');
+      else if (!account) {
+        window.history.replaceState(null, '', window.location.pathname);
+        setJoinNotice('That email link has expired or was already used. Log in, or ask for a new one.');
+        setJoinModalRole('Login');
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -281,7 +290,7 @@ export default function App() {
           onSwitch={(role) => setJoinModalRole(role)}
           onClose={() => setJoinModalRole(null)}
           onSubmit={() => {
-            if (joinModalRole === 'Login') {
+            if (joinModalRole === 'Login' || joinModalRole === 'Reset') {
               setJoinModalRole(null);
               afterLogin.current?.();
               afterLogin.current = null;

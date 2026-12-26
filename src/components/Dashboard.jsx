@@ -21,7 +21,7 @@ function Booking({ b, me, unseen, onChat, onStatus }) {
     accepted: hiring ? `${other} is working on it` : 'Confirmed. Mark it delivered when you are done',
     delivered: hiring ? 'Work delivered. How was it?' : `Waiting for ${other} to check the work`,
     completed: `Completed${b.rating ? `, ${b.rating} out of 5 stars` : ''}`,
-    rejected: sent ? `${other} said no this time` : 'You said no',
+    rejected: 'This one did not go ahead',
   }[status];
   return (
     <article id={`booking-${b.id}`}>

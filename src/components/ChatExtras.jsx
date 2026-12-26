@@ -58,9 +58,24 @@ export function VoiceRecorder({ onSend, onClose, onError }) {
   );
 }
 
+// Asks first, then blocks the other person in this booking.
+export function BlockForm({ other, onBlock, onBack }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const block = async () => { setBusy(true); const failed = await onBlock(); if (failed) { setError(failed); setBusy(false); } };
+  return (
+    <div className="chat-report">
+      <h4>Block {other}?</h4>
+      <p>You will not be able to message or book each other. Offers still waiting between you are closed. Work you already agreed stays in your dashboard. They are not told that you blocked them.</p>
+      {error && <p role="alert" className="chat-error">{error}</p>}
+      <span><button type="button" className="btn small danger" disabled={busy} onClick={block}>{busy ? 'Blocking' : 'Yes, block'}</button><button type="button" className="link" onClick={onBack}>Back to chat</button></span>
+    </div>
+  );
+}
+
 const REASONS = ['Rude or threatening messages', 'Asking for money or a scam', 'Fake profile', 'Did not pay or did not deliver', 'Something else'];
 
-export function ReportForm({ bookingId, other, onBack }) {
+export function ReportForm({ bookingId, other, onBack, onBlock }) {
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [state, setState] = useState('');
@@ -72,7 +87,7 @@ export function ReportForm({ bookingId, other, onBack }) {
     if (failed) setError(failed.message || 'Your report was not sent. Try again.');
     setState(failed ? '' : 'sent');
   };
-  if (state === 'sent') return <div className="chat-report" role="status"><h4>Report sent</h4><p>Thank you. Creators Ghar will look at it. {other} is not told that you reported them.</p><button type="button" className="btn small" onClick={onBack}>Back to chat</button></div>;
+  if (state === 'sent') return <div className="chat-report" role="status"><h4>Report sent</h4><p>Thank you. Creators Ghar will look at it. {other} is not told that you reported them.</p><span><button type="button" className="btn small" onClick={onBack}>Back to chat</button>{onBlock && <button type="button" className="link" onClick={onBlock}>Block them too</button>}</span></div>;
   return (
     <form className="chat-report" onSubmit={send}>
       <h4>Report {other}</h4>
