@@ -4,6 +4,7 @@ import JoinButton from './JoinButton';
 import Dashboard from './Dashboard';
 import Jobs from './Jobs';
 import Talent from './Talent';
+import { MODEL_CREDITS } from '../data/credits';
 import Inbox from './Inbox';
 import NotificationBell from './NotificationBell';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
@@ -73,6 +74,12 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
           <h2>Your Next Big Opportunity Starts Here.</h2>
           <div className="row"><button className="btn" onClick={() => onJoin('Freelancer')}>Join Creators Ghar</button><button className="btn ghost" onClick={() => go('jobs')}>Explore Opportunities</button></div>
         </section>
+
+        <details className="wrap credits">
+          <summary>3D model credits</summary>
+          <p>The cameras and gear in the house are by these makers, shared under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. We resized, simplified and recoloured them. Brand names belong to their owners, who are not connected with Creators Ghar.</p>
+          <ul>{MODEL_CREDITS.map(([name, maker, id]) => <li key={id}><a href={`https://sketchfab.com/3d-models/${id}`} target="_blank" rel="noreferrer">{name}</a> by {maker}</li>)}</ul>
+        </details>
       </main>
 
       <button className="btn fab" onClick={onPostJob}>+ Post a job</button>

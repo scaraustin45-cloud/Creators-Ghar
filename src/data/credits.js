@@ -1,0 +1,27 @@
+// 3D models used in the camera room, all under Creative Commons Attribution 4.0: [name, maker, Sketchfab id].
+// They were resized, simplified and recoloured to fit the house.
+export const MODEL_CREDITS = [
+  ['Canon EOS 60D + EF 85mm f/1.4l IS USM Lens', 'Loïc ALIX', '80f7a79909b3492c82e7ebab76f0c93f'],
+  ['Fujifilm X-T2 camera', 'Sander_Casier', 'c9782122f2844529b35ff49324a214bd'],
+  ['Camera CANON EOS 400D', 'Santiago', 'c8c3f307e93f4c829d579d1b369e6b02'],
+  ['Canon AT-1 Retro Camera', 'AleixoAlonso', '9de66868d0f240e985da00c9480bfc82'],
+  ['Cinema Camera', 're1monsen', 'e1fec87c8ae0487f964d20de2559aa62'],
+  ['gopro hero 8', 'Umezawa', '3b38ac33b19d49d4b23b8125c6e1912b'],
+  ['DJI Mavic 2 Pro', 'MattMaksymowicz', '3e5b8566dbe24f4ba65473179650abd1'],
+  ['Camera Tripod Slik 38T4', 'Cymen05', 'bd4c17d17c394c688cea2294bafc7594'],
+  ['Leica M2', 'Lucas Garnier', '4ffa9ab7cca84a75837102992464cfed'],
+  ['Vintage Camera ~ Asahi Pentax H2', 'Robin Vandenberghe', 'a2d73560b1a841b59875cf2581ffd8cf'],
+  ['Zenit-ET', 'Yaroslav Karas', 'e1e0856f324b4b58b5521dcae3409d93'],
+  ['GAP object: Rolleiflex camera', 'Bente Schoone', 'b1f98b0e3d4446c1ba4ff9ba2660aff7'],
+  ['Super 8 Camera (Canon 310XL)', 'meesvanhout', '7218feba753b4b4bbdac135af36ac4a3'],
+  ['Panasonic VHS-C MOVIE CAMERA NV-A3', 'Arthur Vanneste', '64bc8b9060f24d72848307ef9be1b9bd'],
+  ['Hasselblad 503 CX', 'Salome_Vandereyt', '9e8ca8a62e6b4cc4b7d8206512cd3fe1'],
+  ['Mamiya 645 1000S', 'Forpinik', 'd258846216a14ea3893bb561d5ac7d6d'],
+  ['Large black zoom Lens', 'Thomas Hollaender', '262e5f04d7cd480e989192dc47134f88'],
+  ['Sigma 18-35mm f/1.8 lens Photoscan and retopo', 'roystoncinemo', '293dc02b3b084cd9b72e15001680be94'],
+  ['Pelican Carrying Case', 'Sam De Lara', '3f1ed0f251fc4d1aab449c54751ed3d9'],
+  ['Photography Bag - Lumix Camera', 'Harry101UK', '396530e9f959425d8660900bd3c5ce1e'],
+  ['Simple Studio Light', 'AleixoAlonso', '771d351d2329444fab348909ebfd160b'],
+  ['1982 Sony Betacam', 'maxdragonn', '2278728ec0a2456b8793210d24f4dd79'],
+  ['Black film slate or clapperboard', 'Bendar Multimedia', 'f971698c983d4256a269424e88b17872'],
+];

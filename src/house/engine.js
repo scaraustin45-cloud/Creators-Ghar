@@ -94,8 +94,9 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     wash: (color) => new THREE.MeshBasicMaterial({ map: spill, color: new THREE.Color(color).multiplyScalar(0.55), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     marble: mat({ map: set('marble_01').map, roughness: 0.18 }, 1.6, 0.6), soot: mat({ color: '#0b0908', roughness: 1 }), runner: mat({ ...grain('wool_boucle', 1), color: '#451a1c', roughness: 1 }, 0.5, 0.2), rug: mat({ ...grain('wool_boucle', 1), color: '#a89c87', roughness: 1 }, 0.6, 0.22),
     pot: mat({ color: '#57534c', roughness: 0.8 }, 0, 0.3), books: ['#5b2320', '#22382f', '#2a3448', '#8a6a3a', '#cabd9f', '#3b2a22', '#6d4a2c', '#1c1d22'].map((color) => mat({ color, roughness: 0.8 }, 0, 0.25)),
-    linen: mat({ color: '#cfc1a6', roughness: 0.95, side: THREE.DoubleSide }, 0, 0.3), gadget: mat({ color: '#0d0e11', roughness: 0.32, metalness: 0.4 }, 0, 0.6), metal: mat({ color: '#a9adb4', roughness: 0.32, metalness: 0.95 }, 0, 0.8), key: mat({ color: '#1c1e23', roughness: 0.5 }, 0, 0.5), slateGlass: mat({ color: '#1b1f27', roughness: 0.5 }, 0, 0.5),
+    chalk: mat({ color: '#d9d2c4', roughness: 0.5 }, 0, 0.3, true), chalkBack: mat({ color: '#b9b1a2', roughness: 0.8 }, 0, 0.25), led: new THREE.MeshBasicMaterial({ color: '#ffe9c8' }), linen: mat({ color: '#cfc1a6', roughness: 0.95, side: THREE.DoubleSide }, 0, 0.3), gadget: mat({ color: '#0d0e11', roughness: 0.32, metalness: 0.4 }, 0, 0.6), metal: mat({ color: '#a9adb4', roughness: 0.32, metalness: 0.95 }, 0, 0.8), key: mat({ color: '#1c1e23', roughness: 0.5 }, 0, 0.5), slateGlass: mat({ color: '#1b1f27', roughness: 0.5 }, 0, 0.5),
     contact: new THREE.MeshBasicMaterial({ map: softBlob(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+    soft: new THREE.MeshBasicMaterial({ map: softBlob('rgba(30,22,14,.62)', 'rgba(30,22,14,0)'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     fire: new THREE.MeshBasicMaterial({ map: softBlob('rgba(255,170,70,1)', 'rgba(255,60,0,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
     halo: new THREE.SpriteMaterial({ map: softBlob('rgba(255,205,140,.55)', 'rgba(255,180,90,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
     screen: (t) => new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), print: (t) => { const m = mat({ map: t, color: '#a8a39b', roughness: 0.6 }, 0, 0.3); return m; },
@@ -141,14 +142,30 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     s.traverse((o) => { if (!o.isMesh) return;
       // Refracting glass makes three.js draw the whole scene twice, so it becomes plain clear glass.
       if (o.material.transmission > 0) { o.material.transmission = 0; o.material.transparent = true; o.material.opacity = 0.22; o.material.depthWrite = false; }
-      o.castShadow = !o.material.transparent && !name.startsWith('Chandelier'); o.receiveShadow = true; o.material.envMap = room; o.material.envMapIntensity = 0.55; if (/chandelier.*glass|globe|lamp.*light/i.test(o.material.name)) { o.material.emissive = new THREE.Color('#ffc98a'); o.material.emissiveIntensity = 1.6; } if (/^desk_lamp_arm_01$/.test(o.material.name)) { o.material.map = null; o.material.color.set('#1a1b1e'); } if (/lens$/i.test(o.material.name)) { o.material.color.set('#080b12'); o.material.opacity = 0.5; o.material.roughness = 0.05; o.material.envMapIntensity = 1; } });
+      o.castShadow = !o.material.transparent && !name.startsWith('Chandelier'); o.receiveShadow = true; o.material.envMap = room; o.material.envMapIntensity = 0.55; if (/^(cam_|gearwall)/.test(name)) { o.material.envMapIntensity = 0.95; return; } if (/chandelier.*glass|globe|lamp.*light/i.test(o.material.name)) { o.material.emissive = new THREE.Color('#ffc98a'); o.material.emissiveIntensity = 1.6; } if (/^desk_lamp_arm_01$/.test(o.material.name)) { o.material.map = null; o.material.color.set('#1a1b1e'); } if (/lens$/i.test(o.material.name)) { o.material.color.set('#080b12'); o.material.opacity = 0.5; o.material.roughness = 0.05; o.material.envMapIntensity = 1; } });
     return s;
   }));
-  const placer = (group, jobs) => (name, x, y, z, ry = 0, scale = 1) => {
-    jobs.push(load(name).then((s) => {
-      const o = s.clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(scale); o.userData.y = y;
-      group.add(o);
-    }));
+  const placer = (group, jobs) => {
+    const put = (name, x, y, z, ry = 0, scale = 1) => {
+      jobs.push(load(name).then((s) => {
+        const o = s.clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(scale); o.userData.y = y;
+        group.add(o);
+      }));
+    };
+    // Many copies of the parts of one model, each part drawn in a single go. `spots` maps a part to its placements.
+    put.many = (name, spots) => {
+      jobs.push(load(name).then((s) => {
+        s.updateMatrixWorld(true);
+        s.traverse((o) => {
+          const list = o.isMesh && (spots[o.name] ?? spots[o.parent?.name]); if (!list?.length) return;
+          const all = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+          list.forEach((m, i) => all.setMatrixAt(i, m.clone().multiply(o.matrixWorld)));
+          all.receiveShadow = true; group.add(all);
+        });
+      }));
+    };
+    put.light = low;
+    return put;
   };
   const furnish = async (f, fn) => {
     const jobs = [], g = new THREE.Group();
@@ -235,7 +252,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
 
   // ---------- loop: draws only while something changes ----------
   const finest = Math.min(window.devicePixelRatio || 1, low ? 2.5 : 2);
-  let rest = 0, sharp = false, turned = 0;
+  let rest = 0, sharp = false, turned = 0, pace = 0;
   let raf = 0, last = 0, active = true, spent = 0, frames = 0, before = 0, settled = false;
   // Trades sharpness for smoothness, and gives it back if sharpness was not the problem.
   const tune = (dt) => {
@@ -260,8 +277,13 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     // Standing still costs nothing, so use the screen's full sharpness; drop back the moment they walk.
     if (moving) { rest = time; if (sharp) { sharp = false; renderer.setPixelRatio(ratio); } } else if (!sharp && time - rest > 160 && !warm.length) { sharp = true; if (finest > ratio) { renderer.setPixelRatio(finest); dirty = true; } }
     if (moving) {
-      const pull = calm ? gap : gap * (1 - Math.exp(-dt * 5.5));
-      now += calm ? gap : Math.sign(pull) * Math.min(Math.abs(pull), dt * 4.2);
+      // Eases away and eases in, so one scroll feels like one smooth walk to the next stop.
+      if (calm) now = goal;
+      else {
+        const w = 2 / 0.34, x = w * dt, fade = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), reach = Math.max(-1.7, Math.min(1.7, -gap)), push = (pace + w * reach) * dt;
+        const next = now - reach + (reach + push) * fade; pace = (pace - w * push) * fade;
+        if (next > goal === gap > 0) { now = goal; pace = 0; } else now = next;
+      }
       dirty = true;
       if (!warm.length) tune(dt);
     } else if (kick > 0.002) dirty = true;
@@ -302,7 +324,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     go: (t) => { target = Math.min(LENGTH, Math.max(0, t)); },
     clearance: (share) => { clear = share; dirty = true; },
     rooms: () => furnished,
-    jump: (t) => { target = now = t; dirty = true; },
+    jump: (t) => { target = now = t; pace = 0; dirty = true; },
     info: () => ({ ...renderer.info.render, ratio, now, sky: sky.clock() }),
     dispose: () => {
       dead = true; cancelAnimationFrame(raf); watch.disconnect(); seen.disconnect();

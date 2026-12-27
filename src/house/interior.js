@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Bag, foliage } from './architecture';
-import { gear } from './gear';
+import { gearWall, gorillapod } from './gear';
 import { screens } from './screens';
 
 const HALF = Math.PI / 2;
@@ -59,12 +59,12 @@ function keyboard(b, M, x, y, z, ry, w = 0.42) {
 function mouse(b, M, x, y, z) { const g = new THREE.SphereGeometry(0.034, 18, 10, 0, 6.3, 0, HALF); g.scale(0.9, 0.85, 1.6); b.add(M.key, g, x, y, z); }
 
 // Walnut desk on black steel legs.
-function desk(b, M, x, y, z, ry, w = 2.0, d = 0.85) {
+function desk(b, M, x, y, z, ry, w = 2.0, d = 0.85, top = M.walnut) {
   const s = Math.sin(ry), c = Math.cos(ry), put = (m, bw, bh, bd, dx, dy, dz) => b.box(m, bw, bh, bd, x + dx * c + dz * s, y + dy, z - dx * s + dz * c, ry);
-  put(M.walnut, w, 0.045, d, 0, 0.7375, 0);
+  put(top, w, 0.045, d, 0, 0.7375, 0);
   [-1, 1].forEach((k) => { [-1, 1].forEach((e) => put(M.iron, 0.045, 0.715, 0.045, k * (w / 2 - 0.08), 0.3575, e * (d / 2 - 0.07))); put(M.iron, 0.045, 0.045, d - 0.14, k * (w / 2 - 0.08), 0.03, 0); });
   put(M.iron, w - 0.2, 0.04, 0.03, 0, 0.69, -d / 2 + 0.07);
-  put(M.walnut, 0.5, 0.15, d - 0.16, w / 2 - 0.36, 0.64, 0); put(M.brass, 0.12, 0.012, 0.018, w / 2 - 0.36, 0.64, d / 2 - 0.07);
+  put(top, 0.5, 0.15, d - 0.16, w / 2 - 0.36, 0.64, 0); put(M.brass, 0.12, 0.012, 0.018, w / 2 - 0.36, 0.64, d / 2 - 0.07);
 }
 
 function picture(group, b, M, image, x, y, z, ry, w, h) {
@@ -104,8 +104,8 @@ function tree(b, group, M, x, y, z, h = 1.9, count = 4200) {
 }
 
 // Soft contact shadow that grounds each object.
-function contact(group, M, x, y, z, w, d, ry = 0) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.contact);
+function contact(group, M, x, y, z, w, d, ry = 0, mat = M.contact) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
   m.rotation.set(-HALF, 0, ry); m.position.set(x, y + 0.004, z); m.renderOrder = 1; group.add(m);
 }
 
@@ -136,16 +136,18 @@ export function furnishGround(group, M, put) {
 
   // The photography table
   const tx = 1.9, top = 0.76;
-  desk(b, M, tx, 0, -7.6, 0, 1.9, 0.95); contact(group, M, tx, 0.02, -7.6, 2.4, 1.5); rug(b, M, tx, 0, -7.2, 2.9, 2.3);
-  gear(b, group, M, { photo: screens.lcd(6, 'REC 00:12'), film: screens.lcd(5, 'REC 04:31'), self: screens.lcd(7, 'REC') }, [
-    ['mirrorless', tx + 0.08, top, -7.32, 0.3, 1.35], ['cinema', tx - 0.02, top, -7.82, 0.42, 1, 0.24], ['drone', tx + 0.46, top, -7.62, -0.45, 1.2], ['action', tx - 0.24, top, -7.4, 0.3, 1.4],
-    ['cinema', tx + 1.38, 0, -7.55, -0.75, 1.15, 1.12],
-  ]); contact(group, M, tx + 1.38, 0.004, -7.55, 1.1, 1.1);
-  put('potted_plant_04', tx - 0.66, top, -7.82, 0.4, 1.05); put('desk_lamp_arm_01', tx + 0.8, top + 0.07, -7.85, 2.5, 0.72);
-  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.13), M.print(screens.art(40 + i, true))); p.rotation.set(-HALF, 0, 0.45 - i * 0.32); p.position.set(tx - 0.62 + i * 0.075, top + 0.002 + i * 0.0014, -7.4 + (i % 2) * 0.04); p.receiveShadow = true; group.add(p); }
-  picture(group, b, M, screens.art(29, true), tx, 2.0, -9.77, 0, 1.5, 1.05);
+  desk(b, M, tx, 0, -7.6, 0, 1.9, 0.95, M.chalk); contact(group, M, tx, 0.02, -7.6, 2.4, 1.5); rug(b, M, tx, 0, -7.2, 2.9, 2.3);
+  const wall = gearWall(b, group, M, 0.32, 4.5, -9.8);
+  // On phones the gear further back reuses the light copies already loaded for the rack.
+  const show = (name, x, y, z, ry, k) => { if (put.light && wall[name]) wall[name].push(new THREE.Matrix4().makeRotationY(ry).scale(new THREE.Vector3(k, k, k)).setPosition(x, y, z)); else put(`cam_${name}`, x, y, z, ry, k); };
+  // [model, across, depth, turn, scale, shadow width]
+  [['eos60d', 0.05, -7.3, 0.28, 1.4, 0.3], ['xt2', 0.37, -7.29, -0.3, 1.35, 0.24], ['at1', -0.27, -7.38, 0.42, 1.35, 0.25], ['mavic', 0.6, -7.8, -0.42, 0.9, 0.5]].forEach(([name, dx, z, ry, k, w]) => { put(`cam_${name}`, tx + dx, top, z, ry, k); contact(group, M, tx + dx, top - 0.002, z + 0.01, w, w * 0.8, ry, M.soft); });
+  gorillapod(b, M, tx - 0.4, top, -7.72, 0.3); show('gopro', tx - 0.4, top + 0.232, -7.72, 0.3, 1.5); contact(group, M, tx - 0.4, top - 0.002, -7.72, 0.3, 0.3, 0, M.soft);
+  show('tripod', tx + 0.98, 0, -8.5, 2.6, 0.8); show('cinema', tx + 0.98, 1.037, -8.5, -0.42, 1.8); contact(group, M, tx + 0.98, 0.004, -8.5, 1.1, 1.1);
+  put('cam_softbox', 4.2, 0, -8.3, -0.7, 1); contact(group, M, 4.2, 0.004, -8.3, 1.0, 1.0);
+  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.13), M.print(screens.art(40 + i, true))); p.rotation.set(-HALF, 0, 0.45 - i * 0.32); p.position.set(tx - 0.66 + i * 0.075, top + 0.002 + i * 0.0014, -7.36 + (i % 2) * 0.04); p.receiveShadow = true; group.add(p); }
+  put.many('gearwall', wall);
   put('Chandelier_03', -0.4, 3.4, -4.6, 0, 1.05); bulb(group, M, -0.4, 2.6, -4.6, 1.5);
-  bookcase(b, M, 3.75, 0, -9.6, 91);
   put('ClassicConsole_01', 2.6, 0, -0.75, Math.PI); put('ceramic_vase_01', 2.3, 0.95, -0.75, 0, 0.9); put('brass_vase_03', 2.95, 0.95, -0.75, 0, 1.3);
   rug(b, M, 0, 0, -1.7, 1.5, 2.2, M.runner);
   picture(group, b, M, screens.art(33), 6.62, 1.9, -1.2, -HALF, 0.7, 0.9);

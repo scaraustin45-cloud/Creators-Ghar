@@ -1,4 +1,4 @@
-.walk { position: relative; height: calc(var(--length) * 44svh + 100svh); margin-top: -72px; background: #0a0d13; }
+.walk { position: relative; height: calc(var(--steps) * 60svh + 100svh); margin-top: -72px; background: #0a0d13; }
 .walk[data-state='failed'], .walk[data-state='loading'] { height: 100svh; }
 .walk-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; --away: 0; }
 .walk canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s ease; }
@@ -7,7 +7,7 @@
 .walk[data-state='ready'] .walk-poster { visibility: hidden; transition: visibility 0s 1.5s; }
 .walk-wait { position: absolute; left: 50%; bottom: 24px; translate: -50% 0; margin: 0; padding: 10px 20px; border-radius: 99px; background: rgba(8, 11, 17, .8); color: var(--bone); white-space: nowrap; }
 .walk-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, rgba(6, 9, 15, .74), rgba(6, 9, 15, .4) 34%, transparent 58%); opacity: calc(1 - var(--away)); }
-.cg:has(.walk) .bar { background: linear-gradient(rgba(8, 11, 17, .82), rgba(8, 11, 17, .25)); backdrop-filter: none; }
+.cg:has(.walk) .bar { background: linear-gradient(rgba(8, 11, 17, .82), rgba(8, 11, 17, .25)); backdrop-filter: none; transition: background-color .4s; } .cg:has(.walk[data-inside='true']) .bar { background-color: rgba(8, 11, 17, .66); }
 
 .hero-copy { position: absolute; left: clamp(20px, 4vw, 64px); top: 50%; width: min(44%, 680px); translate: 0 -46%; opacity: calc(1 - var(--away)); transform: translateY(calc(var(--away) * -60px)); }
 .walk-shade, .walk-hint { will-change: opacity; } .hero-copy { will-change: opacity, transform; }
@@ -37,7 +37,7 @@
 .walk-rail div { display: grid; justify-items: end; }
 .walk-rail div > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .walk-rail button { position: relative; display: flex; align-items: center; justify-content: flex-end; min-height: 28px; padding: 0 24px 0 12px; border: 0; background: none; color: transparent; font-size: .92rem; transition: color .25s; }
-.walk-rail button::after { content: ''; position: absolute; right: 4px; width: 9px; height: 9px; border: 1px solid #f3e3c8; border-radius: 50%; background: rgba(8, 11, 17, .5); transition: background .25s, scale .25s; }
+.walk-rail button::after { content: ''; position: absolute; right: 4px; width: 9px; height: 9px; border: 1px solid #f3e3c8; border-radius: 50%; background: rgba(8, 11, 17, .75); box-shadow: 0 0 0 3px rgba(8, 11, 17, .4); transition: background .25s, scale .25s; }
 .walk-rail button[aria-current]::after { background: var(--lamp); border-color: var(--lamp); scale: 1.3; }
 .walk-rail:is(:hover, :focus-within) { padding: 14px 0 14px 14px; border-radius: 10px; background: rgba(8, 11, 17, .8); } .walk-rail:is(:hover, :focus-within) button { color: #cfd3da; } .walk-rail:is(:hover, :focus-within) button:is(:hover, [aria-current]) { color: var(--lamp); }
 .walk-skip { position: absolute; right: clamp(16px, 2.4vw, 40px); bottom: 24px; min-height: 44px; padding: 0 18px; border: 1px solid rgba(236, 230, 218, .28); border-radius: 99px; background: rgba(8, 11, 17, .6); color: var(--bone); }
@@ -48,7 +48,7 @@
 @media (max-width: 1020px), (max-height: 520px) { .walk-rail { display: none; } }
 @media (max-width: 1020px) and (min-aspect-ratio: 1/1) { .hero-copy { width: 52%; } }
 @media (max-aspect-ratio: 1/1) {
-  .walk { height: calc(var(--length) * 36svh + 100svh); }
+  .walk { height: calc(var(--steps) * 50svh + 100svh); }
   .walk-shade { background: linear-gradient(to top, rgba(8, 11, 17, .95), rgba(8, 11, 17, .72) 42%, transparent 66%); }
   .hero-copy { top: auto; bottom: 84px; width: auto; right: clamp(20px, 4vw, 64px); translate: none; }
   .hero-copy h1 { font-size: clamp(2.2rem, 10.2vw, 5rem); } .hero-copy p { margin: 14px 0 20px; font-size: 1.02rem; }

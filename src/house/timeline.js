@@ -55,6 +55,11 @@ const KEYS = [
 
 export const LENGTH = KEYS[KEYS.length - 1][0];
 
+// The page is divided evenly: the garden, each stop, then the way out. Turns that scroll position into `t`.
+const MARKS = [0, ...STOPS.map((s) => s.at), LENGTH];
+export const STEPS = MARKS.length - 1;
+export function along(step) { const p = Math.min(STEPS, Math.max(0, step)), i = Math.min(STEPS - 1, Math.floor(p)); return MARKS[i] + (MARKS[i + 1] - MARKS[i]) * (p - i); }
+
 // Monotone cubic interpolation: smooth, and never overshoots into a wall.
 function track(ts, vs) {
   const n = ts.length, d = [], m = new Array(n).fill(0);

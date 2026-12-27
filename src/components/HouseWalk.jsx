@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LENGTH, STOPS } from '../house/timeline';
+import { STEPS, STOPS, along } from '../house/timeline';
+import { stepScroll } from '../lib/steps';
 import './HouseWalk.css';
 
 const engine = import('../house/engine'); // fetched alongside the page, not after it
@@ -24,8 +25,7 @@ export default function HouseWalk({ names, onPick, children, ref }) {
 
     const read = () => {
       const box = section.current.getBoundingClientRect();
-      const t = (-box.top / Math.max(1, box.height - el.clientHeight)) * LENGTH;
-      house.current?.go(t);
+      house.current?.go(along((-box.top / Math.max(1, box.height - el.clientHeight)) * STEPS));
     };
     let away = -1;
     const onMove = (t) => {
@@ -54,16 +54,28 @@ export default function HouseWalk({ names, onPick, children, ref }) {
   }, []);
 
   // Jump the page; the camera then runs through the house to catch up.
-  const walkTo = useCallback((i) => {
+  const toStep = useCallback((step) => {
     const el = section.current, top = el.getBoundingClientRect().top + window.scrollY;
-    const travel = el.offsetHeight - stage.current.clientHeight;
-    window.scrollTo({ top: i < STOPS.length ? top + (STOPS[i].at / LENGTH) * travel : top + el.offsetHeight - 60, behavior: 'instant' });
+    window.scrollTo({ top: Math.round(top + (step / STEPS) * (el.offsetHeight - stage.current.clientHeight)), behavior: 'instant' });
   }, []);
+  const walkTo = useCallback((i) => {
+    const el = section.current;
+    if (i < STOPS.length) toStep(i + 1);
+    else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + el.offsetHeight - 60, behavior: 'instant' });
+  }, [toStep]);
+
+  // One scroll, one stop.
+  useEffect(() => {
+    if (state !== 'ready') return undefined;
+    const el = section.current;
+    const at = () => { const box = el.getBoundingClientRect(), room = box.height - stage.current.clientHeight; return box.top > 2 || -box.top > room + 2 ? -1 : Math.round((-box.top / room) * STEPS); };
+    return stepScroll(el, { last: STEPS, at, go: toStep });
+  }, [state, toStep]);
   useEffect(() => { if (ref) ref.current = { walkTo }; }, [ref, walkTo]);
 
   const here = STOPS[stop];
   return (
-    <section ref={section} className="walk" data-state={state} data-inside={inside} style={{ '--length': LENGTH }}>
+    <section ref={section} className="walk" data-state={state} data-inside={inside} style={{ '--steps': STEPS }}>
       <div ref={stage} className="walk-stage">
         {state !== 'failed' && <picture className="walk-poster" aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcSet="/house/front-tall.webp" /><img src="/house/front-wide.webp" alt="" fetchPriority="high" /></picture>}
         <div className="walk-shade" aria-hidden="true" />
