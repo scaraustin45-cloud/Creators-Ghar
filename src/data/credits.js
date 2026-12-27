@@ -1,4 +1,4 @@
-// 3D models used in the camera room, all under Creative Commons Attribution 4.0: [name, maker, Sketchfab id].
+// 3D models used in the camera room and on the computer desks, all under Creative Commons Attribution 4.0: [name, maker, Sketchfab id].
 // They were resized, simplified and recoloured to fit the house.
 export const MODEL_CREDITS = [
   ['Canon EOS 60D + EF 85mm f/1.4l IS USM Lens', 'Loïc ALIX', '80f7a79909b3492c82e7ebab76f0c93f'],
@@ -24,4 +24,18 @@ export const MODEL_CREDITS = [
   ['Simple Studio Light', 'AleixoAlonso', '771d351d2329444fab348909ebfd160b'],
   ['1982 Sony Betacam', 'maxdragonn', '2278728ec0a2456b8793210d24f4dd79'],
   ['Black film slate or clapperboard', 'Bendar Multimedia', 'f971698c983d4256a269424e88b17872'],
+  ['Custom Gaming PC', 'Yolala3D | Y3D', '1a24273417534f69afa0f7c62b643ffc'],
+  ['Gaming Desktop PC', 'Yolala3D | Y3D', 'd1d8282c9916438091f11aeb28787b66'],
+  ['Apple Pro Display XDR', 'CG Asura', 'd1df9f232006487c90be4adbf9e61bf4'],
+  ['DELL UltraSharp', 'snrnsrk5', '951c40459085466895fece243ceee8b2'],
+  ['iMac 24" M1 Green (2021)', 'Kanedog', '0cfe04fb7123492ab96664877607333f'],
+  ['Apple MacBook Pro 16 inch 2021', 'jc1245', '6a42b31bac064b00a91fbfebec07c852'],
+  ['Logitech mechanical gaming keyboard RGB', 'BlackCube', '3f9f5098b8d248b3829735e05178a3dd'],
+  ['Low Profile Mechanical Keyboard', 'DatSketch', '24406c961ac04eed9c1e68bc9f0b21ae'],
+  ['Apple Magic Keyboard', 'ʜᴀᴄᴋᴇʀ', 'faa71198d6884781bf8a9cf89a26b930'],
+  ['Razer Viper Mini', 'kimberly.h', '85e1735704c645e5aaead0278a1038fe'],
+  ['Logitech G603', 'Aditya Voxel', '43861f9af252411d987afafbc84357a4'],
+  ['apple magic mouse', 'Umezawa', 'daeb7e227e7f4a77b39ac8a99f7a9e93'],
+  ['KRK Classic 5 Studio Monitor Speaker', 'TheGiwi', '5c03f6b1082a4decb33ae7511209271a'],
+  ['Wacom Intuos Pro', 'Vivien Deroche', '688bdc10475a470997615af3b2b74f07'],
 ];

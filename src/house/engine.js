@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { setSharpness } from './apps';
 import { buildDoor, buildExterior, buildFloor, buildGarden, ROOM } from './architecture';
 import { furnishAttic, furnishGround, furnishStudio } from './interior';
 import { fallOff, softBlob, setPhotos, windowGlow } from './screens';
@@ -40,6 +41,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
   const room = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
   indoor.environment = room; indoor.environmentIntensity = 0.3;
 
+  setSharpness(low ? 0.64 : 1);
   const manager = new THREE.LoadingManager();
   const images = new THREE.TextureLoader(manager), gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
   let dead = false, dirty = true, ready = false;
@@ -142,13 +144,14 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     s.traverse((o) => { if (!o.isMesh) return;
       // Refracting glass makes three.js draw the whole scene twice, so it becomes plain clear glass.
       if (o.material.transmission > 0) { o.material.transmission = 0; o.material.transparent = true; o.material.opacity = 0.22; o.material.depthWrite = false; }
-      o.castShadow = !o.material.transparent && !name.startsWith('Chandelier'); o.receiveShadow = true; o.material.envMap = room; o.material.envMapIntensity = 0.55; if (/^(cam_|gearwall)/.test(name)) { o.material.envMapIntensity = 0.95; return; } if (/chandelier.*glass|globe|lamp.*light/i.test(o.material.name)) { o.material.emissive = new THREE.Color('#ffc98a'); o.material.emissiveIntensity = 1.6; } if (/^desk_lamp_arm_01$/.test(o.material.name)) { o.material.map = null; o.material.color.set('#1a1b1e'); } if (/lens$/i.test(o.material.name)) { o.material.color.set('#080b12'); o.material.opacity = 0.5; o.material.roughness = 0.05; o.material.envMapIntensity = 1; } });
+      o.castShadow = !o.material.transparent && !name.startsWith('Chandelier'); o.receiveShadow = true; o.material.envMap = room; o.material.envMapIntensity = 0.55; if (/^(cam_|gearwall|pc_)/.test(name)) { o.material.envMapIntensity = /^pc_(gaming|rgbkeys|tower|krk|razer|wacom|keys|pen)/.test(name) ? 0.45 : 0.95; return; } if (/chandelier.*glass|globe|lamp.*light/i.test(o.material.name)) { o.material.emissive = new THREE.Color('#ffc98a'); o.material.emissiveIntensity = 1.6; } if (/^desk_lamp_arm_01$/.test(o.material.name)) { o.material.map = null; o.material.color.set('#1a1b1e'); } if (/lens$/i.test(o.material.name)) { o.material.color.set('#080b12'); o.material.opacity = 0.5; o.material.roughness = 0.05; o.material.envMapIntensity = 1; } });
     return s;
   }));
   const placer = (group, jobs) => {
-    const put = (name, x, y, z, ry = 0, scale = 1) => {
+    const put = (name, x, y, z, ry = 0, scale = 1, image = null) => { // `image` lights up the model's own display
       jobs.push(load(name).then((s) => {
         const o = s.clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(scale); o.userData.y = y;
+        if (image) o.traverse((m) => { if (m.isMesh && m.material.name === 'screen') { m.material = M.screen(image); m.castShadow = false; } });
         group.add(o);
       }));
     };

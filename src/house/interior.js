@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Bag, foliage } from './architecture';
 import { gearWall, gorillapod } from './gear';
+import { apps } from './apps';
 import { screens } from './screens';
 
 const HALF = Math.PI / 2;
@@ -38,25 +39,23 @@ function tablet(b, group, M, image, x, y, z, ry, w, h) {
   b.add(M.linen, new THREE.CylinderGeometry(0.0045, 0.0045, 0.17, 18), 0.03, 0.0048, 0.12, 0.12, 0, HALF); b.add(M.metal, new THREE.CylinderGeometry(0.0045, 0.0012, 0.016, 18), -0.0624, 0.0048, 0.1312, 0.12, 0, -HALF); b.frame = null; // pencil
 }
 
-// A slim modern monitor; its screen lights itself.
-function monitor(b, group, M, image, x, y, z, ry, w = 0.82, glow = null) {
-  const h = w * 0.5625, s = Math.sin(ry), c = Math.cos(ry), at = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c];
-  const put = (m, bw, bh, bd, dx, dy, dz, rx = 0) => { const [px, pz] = at(dx, dz); b.box(m, bw, bh, bd, px, y + dy, pz, ry, rx); };
-  put(M.gadget, w + 0.02, h + 0.02, 0.018, 0, 0.17 + h / 2, 0); put(M.gadget, w * 0.5, h * 0.5, 0.03, 0, 0.17 + h / 2, -0.02);
-  put(M.metal, 0.055, 0.3, 0.014, 0, 0.15, -0.045); put(M.metal, 0.26, 0.01, 0.2, 0, 0.005, -0.02);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.screen(image));
-  if (glow) { const [gx, gz] = at(0, -0.33); backlight(group, M, glow, gx, y + 0.2 + h / 2, gz, ry, w * 2.7, h * 3); }
-  const [px, pz] = at(0, 0.0105); mesh.position.set(px, y + 0.17 + h / 2, pz); mesh.rotation.y = ry; group.add(mesh);
+// The light a lit display throws on the wall behind it and on the desk in front.
+function aura(group, M, color, x, top, z, ry, w) {
+  const s = Math.sin(ry), c = Math.cos(ry); backlight(group, M, color, x - 0.33 * s, top + 0.2 + w * 0.28, z - 0.33 * c, ry, w * 2.7, w * 1.7);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.5, 0.8), M.wash(color)); m.material.opacity = 0.42; m.rotation.set(-HALF, 0, ry); m.position.set(x + 0.2 * s, top + 0.006, z + 0.2 * c); m.renderOrder = 2; group.add(m);
 }
 
-function keyboard(b, M, x, y, z, ry, w = 0.42) {
-  const s = Math.sin(ry), c = Math.cos(ry);
-  b.box(M.metal, w, 0.012, 0.13, x, y + 0.006, z, ry);
-  const cols = 14, step = (w - 0.02) / cols;
-  for (let r = 0; r < 5; r++) for (let i = 0; i < cols; i++) { if (r === 4 && i > 3 && i < 9 && i !== 6) continue; const dx = -w / 2 + 0.01 + step * (i + 0.5), dz = -0.048 + r * 0.024; b.box(M.key, r === 4 && i === 6 ? step * 5.4 : step * 0.86, 0.007, 0.02, x + dx * c + dz * s, y + 0.015, z - dx * s + dz * c, ry); }
-}
+// A sheet of coloured light: flat on a desk, or upright when `up` is given.
+function glow(group, M, color, x, y, z, w, h, strength, up) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.wash(color)); m.material.color.multiplyScalar(strength); if (up === undefined) m.rotation.x = -HALF; else m.rotation.y = up; m.position.set(x, y, z); m.renderOrder = 2; group.add(m); }
 
-function mouse(b, M, x, y, z) { const g = new THREE.SphereGeometry(0.034, 18, 10, 0, 6.3, 0, HALF); g.scale(0.9, 0.85, 1.6); b.add(M.key, g, x, y, z); }
+// The gaming PC: light from its fans fills the case and spills over the desk and the wall.
+function gamingPC(group, M, put, x, y, z, ry, k) {
+  const s = Math.sin(ry), c = Math.cos(ry), at = (dx, dz) => [x + (dx * c + dz * s) * k, z + (dz * c - dx * s) * k];
+  put('pc_tower', x, y, z, ry, k); contact(group, M, x, y, z, 0.42 * k, 0.72 * k, ry, M.soft);
+  [['#b01cff', 0.33, -0.13, 0.5, 1.1], ['#0a7dff', 0.3, 0.12, 0.5, 1]].forEach(([color, dy, dz, size, power]) => { const [gx, gz] = at(0.045, dz); glow(group, M, color, gx, y + dy * k, gz, size * k, size * k, power, ry - HALF); });
+  const [ax, az] = at(-0.3, 0.02), [bx, bz] = at(0.02, 0.42); glow(group, M, '#c81cff', ax, y + 0.007, az, 0.75 * k, 0.8 * k, 0.75); glow(group, M, '#14a8ff', bx, y + 0.008, bz, 0.7 * k, 0.6 * k, 0.7);
+  backlight(group, M, '#a22cff', x + 0.08, y + 0.4, -9.74, 0, 1.7, 1.5);
+}
 
 // Walnut desk on black steel legs.
 function desk(b, M, x, y, z, ry, w = 2.0, d = 0.85, top = M.walnut) {
@@ -85,13 +84,6 @@ function bookcase(b, M, x, y, z, seed, w = 1.5, h = 2.35) {
     let bx = x - w / 2 + 0.06; const stop = x + w / 2 - 0.08 - r() * 0.35;
     while (bx < stop) { const t = 0.018 + r() * 0.03, bh = 0.2 + r() * 0.1, lean = r() > 0.93 ? 0.14 : 0; b.box(M.books[Math.floor(r() * M.books.length)], t, bh, 0.17 + r() * 0.05, bx + t / 2, sy + 0.015 + bh / 2, z + 0.02, 0, 0, lean); bx += t + 0.0015 + lean * 0.12; }
   }
-}
-
-function laptop(b, group, M, image, x, y, z, ry) {
-  const s = Math.sin(ry), c = Math.cos(ry); b.box(M.metal, 0.34, 0.014, 0.235, x, y + 0.007, z, ry); keyboard(b, M, x - 0.02 * s, y + 0.008, z - 0.02 * c, ry, 0.29);
-  const lid = new THREE.Group(); lid.position.set(x - 0.115 * s, y + 0.014, z - 0.115 * c); lid.rotation.set(-0.3, ry, 0, 'YXZ');
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.225, 0.007), M.metal); back.position.y = 0.112; back.castShadow = true;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.325, 0.2), M.screen(image)); face.position.set(0, 0.115, 0.0045); lid.add(back, face); group.add(lid);
 }
 
 // Indoor olive tree in a stone pot.
@@ -157,19 +149,22 @@ export function furnishGround(group, M, put) {
 export function furnishStudio(group, M, put) {
   const y = 3.6, b = new Bag(), top = y + 0.76;
   // Video editing: two screens, audio monitors, control keyboard
-  rug(b, M, 1.0, y, -8.1, 3.2, 2.2); desk(b, M, 1.0, y, -9.2, 0, 2.3, 0.9); contact(group, M, 1.0, y + 0.02, -9.1, 2.8, 1.5);
-  monitor(b, group, M, screens.video(), 0.88, top, -9.3, 0.04, 1.02, '#4a5dff'); monitor(b, group, M, screens.tv(), 1.76, top, -9.18, -0.42, 0.66);
-  keyboard(b, M, 0.95, top, -8.95, 0); mouse(b, M, 1.29, top, -8.94);
-  [-0.02, 2.14].forEach((x, i) => { b.box(M.gadget, 0.19, 0.31, 0.22, x, top + 0.155, -9.34, i ? -0.3 : 0.25); });
+  rug(b, M, 1.0, y, -8.1, 3.2, 2.2); desk(b, M, 0.98, y, -9.2, 0, 2.9, 0.95); contact(group, M, 0.98, y + 0.02, -9.1, 3.4, 1.5);
+  aura(group, M, '#4a5dff', 0.76, top, -9.3, 0, 0.9); put('pc_gaming', put.light ? 0.79 : 0.76, top, -9.28, 0.02, put.light ? 1.25 : 1.4, apps.video()); if (!put.light) put('pc_gaming', -0.06, top, -9.14, 0.45, 1.12, apps.channel()); // out of view on a phone
+  put('pc_rgbkeys', 0.76, top, -8.92, 0.02, 1.08); put('pc_razer', 1.12, top, -8.92, -0.08, 1.08); gamingPC(group, M, put, put.light ? 1.51 : 1.56, top, -9.24, 0.72, put.light ? 0.98 : 1.06);
+  put('pc_krk', 1.24, top, -9.52, -0.05, 0.95); if (!put.light) put('pc_krk', 0.27, top, -9.52, 0.05, 0.95);
+  [[0.76, -9.24, 0.8, 0.45], [-0.06, -9.1, 0.65, 0.4], [0.76, -8.92, 0.6, 0.24], [1.12, -8.92, 0.13, 0.2], [1.24, -9.5, 0.3, 0.36]].forEach(([x, z, w, d]) => contact(group, M, x, top, z, w, d, 0, M.soft));
   put('mid_century_lounge_chair', 2.75, y, -7.9, -0.9, 0.85);
   // Thumbnails
   desk(b, M, -3.4, y, -9.2, 0, 1.9, 0.85); contact(group, M, -3.4, y + 0.02, -9.1, 2.4, 1.4); rug(b, M, -3.4, y, -8.2, 2.6, 1.8);
-  monitor(b, group, M, screens.thumb(), -3.4, top, -9.28, 0, 0.98, '#ff7a35'); keyboard(b, M, -3.45, top, -8.95, 0); mouse(b, M, -3.1, top, -8.94);
+  aura(group, M, '#ff7a35', -3.4, top, -9.28, 0, 0.93); put('pc_display', -3.4, top, -9.28, 0, 1.3, apps.thumb()); put('pc_whitekeys', -3.45, top, -8.95, 0, 1.08); put('pc_magic', -3.09, top, -8.94, -0.06, 1.08);
+  [[-3.4, -9.25, 0.5, 0.42], [-3.45, -8.95, 0.56, 0.2], [-3.09, -8.94, 0.12, 0.18]].forEach(([x, z, w, d]) => contact(group, M, x, top, z, w, d, 0, M.soft));
   put('desk_lamp_arm_01', -4.2, top + 0.07, -9.2, -2.5, 0.75); put('potted_plant_04', -2.62, top, -9.25, 0, 0.95);
   // Graphic design: pen tablet and printed posters
   desk(b, M, -6.3, y, -4.7, HALF, 2.0, 0.85); contact(group, M, -6.2, y + 0.02, -4.7, 1.4, 2.5);
-  monitor(b, group, M, screens.graphic(), -6.42, top, -4.75, HALF, 0.92, '#16b8a0');
-  b.box(M.gadget, 0.27, 0.012, 0.42, -6.02, top + 0.006, -4.72); b.box(M.slateGlass, 0.21, 0.002, 0.33, -6.02, top + 0.013, -4.72); b.add(M.key, new THREE.CylinderGeometry(0.0055, 0.004, 0.16, 10), -5.99, top + 0.021, -4.62, 0.5, 0, HALF);
+  aura(group, M, '#16b8a0', -6.42, top, -4.75, HALF, 0.88); put('pc_imac', -6.42, top, -4.75, HALF, 1.62, apps.graphic());
+  put('pc_wacom', -6.03, top, -4.74, HALF, 1); put('pc_pen', -6.12, top, -5.12, HALF, 1.05);
+  [[-6.4, -4.75, 0.36, 0.46], [-6.03, -4.74, 0.4, 0.56], [-6.12, -5.12, 0.14, 0.14]].forEach(([x, z, w, d]) => contact(group, M, x, top, z, w, d, 0, M.soft));
   [0, 1, 2].forEach((i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.25), M.print(screens.art(70 + i))); p.rotation.set(-HALF, 0, HALF + 0.2 - i * 0.25); p.position.set(-6.08, top + 0.002 + i * 0.001, -4.02 + i * 0.05); group.add(p); });
   put('ceramic_vase_01', -6.45, top, -5.5, 0, 0.6);
   // Walls and corners
@@ -184,13 +179,16 @@ export function furnishAttic(group, M, put) {
   const y = 7.2, b = new Bag(), top = y + 0.76;
   // Motion graphics
   rug(b, M, 1.0, y, -8.1, 3.2, 2.2); desk(b, M, 1.0, y, -9.2, 0, 2.2, 0.9); contact(group, M, 1.0, y + 0.02, -9.1, 2.8, 1.5);
-  monitor(b, group, M, screens.motion(), 1.0, top, -9.3, 0, 1.12, '#a03cff'); keyboard(b, M, 0.95, top, -8.95, 0); mouse(b, M, 1.3, top, -8.94);
+  aura(group, M, '#a03cff', 1.0, top, -9.3, 0, 1.12); put('pc_curved', 1.0, top, -9.3, 0, 1.5, apps.motion()); put('pc_keys', 0.95, top, -8.95, 0, 1.12); put('pc_mouse', 1.3, top, -8.94, -0.08, 1.08);
+  [[1.0, -9.24, 0.7, 0.42], [0.95, -8.95, 0.46, 0.2], [1.3, -8.94, 0.13, 0.2]].forEach(([x, z, w, d]) => contact(group, M, x, top, z, w, d, 0, M.soft));
   put('desk_lamp_arm_01', 1.86, top + 0.07, -9.2, 2.5, 0.75); put('brass_vase_03', 0.12, top, -9.2, 0, 1.2);
   // Web development: laptop and a second screen
   desk(b, M, -3.2, y, -9.2, 0, 2.0, 0.85); contact(group, M, -3.2, y + 0.02, -9.1, 2.5, 1.4); rug(b, M, -3.2, y, -8.2, 2.6, 1.8);
-  monitor(b, group, M, screens.code(), -3.42, top, -9.34, 0.1, 0.9, '#1fa2ff');
-  laptop(b, group, M, screens.code(), -2.6, top, -9.0, -0.35);
-  keyboard(b, M, -3.45, top, -8.95, 0); put('potted_plant_04', -4.0, top, -9.2, 1, 1);
+  const wx = put.light ? -3.36 : -3.5; // a phone sees less of the desk
+  aura(group, M, '#1fa2ff', wx, top, -9.34, 0.08, 0.9); put('pc_display', wx, top, -9.3, 0.08, put.light ? 1 : 1.22, apps.code());
+  put('pc_macbook', -2.79, top, -9.02, -0.34, 1.05, apps.site()); put('pc_keys', wx - 0.02, top, -8.95, 0, 1.12); put('pc_magic', wx + 0.29, top, -8.94, -0.06, 1.08);
+  [[wx, -9.27, 0.48, 0.4, 0], [wx - 0.02, -8.95, 0.46, 0.2, 0], [wx + 0.29, -8.94, 0.12, 0.18, 0], [-2.79, -9.02, 0.5, 0.42, -0.34]].forEach(([x, z, w, d, ry]) => contact(group, M, x, top, z, w, d, ry, M.soft));
+  put('potted_plant_04', -4.05, top, -9.05, 1, 1);
   // Social media: lounge corner with phones and a planner
   rug(b, M, -5.3, y, -5.1, 2.8, 3.2); put('round_wooden_table_01', -5.6, y, -5.1, 0, 0.72); contact(group, M, -5.6, y + 0.02, -5.1, 1.6, 1.6);
   const ty = y + 0.72;
@@ -201,7 +199,7 @@ export function furnishAttic(group, M, put) {
   picture(group, b, M, screens.art(91, true), -6.77, y + 1.9, -5.1, HALF, 1.5, 1.0);
   // Scriptwriting: a writing desk under the dormer window
   desk(b, M, 0, y, -1.75, Math.PI, 1.9, 0.85); contact(group, M, 0, y + 0.02, -1.8, 2.4, 1.4); rug(b, M, 0, y, -3.0, 2.6, 1.8);
-  laptop(b, group, M, screens.script(), 0.14, top, -1.82, Math.PI + 0.1); put('book_encyclopedia_set_01', 0.88, top, -1.55, Math.PI, 0.95); put('desk_lamp_arm_01', -0.72, top + 0.06, -1.6, -0.6, 0.75);
+  put('pc_macbook', 0.14, top, -1.82, Math.PI + 0.1, 1.05, apps.script()); contact(group, M, 0.14, top, -1.82, 0.5, 0.42, 0.1, M.soft); put('book_encyclopedia_set_01', 0.88, top, -1.55, Math.PI, 0.95); put('desk_lamp_arm_01', -0.72, top + 0.06, -1.6, -0.6, 0.75);
   [0, 1, 2].forEach((i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.297), M.print(screens.page())); p.rotation.set(-HALF, 0, Math.PI + 0.28 - i * 0.16); p.position.set(-0.32 + i * 0.012, top + 0.002 + i * 0.0012, -1.95); group.add(p); });
   b.add(M.brass, new THREE.CylinderGeometry(0.005, 0.003, 0.14, 10), -0.2, top + 0.012, -2.0, 0.4, 0, HALF);
   bookcase(b, M, 3.75, y, -9.6, 53); bookcase(b, M, -2.3, y, -1.33, 29, 1.5, 2.2); tree(b, group, M, -6.25, y, -9.1, 1.8); tree(b, group, M, 1.9, y, -1.6, 1.8); picture(group, b, M, screens.art(94), 5.67, y + 1.7, -9.77, 0, 0.95, 1.2); picture(group, b, M, screens.art(97, true), -1.1, y + 1.75, -9.77, 0, 1.3, 0.92); put('modern_ceiling_lamp_01', -1.2, y + 1.75, -5.6, 0, 1);
