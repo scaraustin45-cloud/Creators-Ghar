@@ -297,7 +297,8 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     onMove(now);
   };
 
-  const resize = () => { const r = canvas.parentElement.getBoundingClientRect(); view = [Math.max(1, r.width), Math.max(1, r.height)]; renderer.setSize(view[0], view[1], false); sky.resize(view[0], view[1]); dirty = true; };
+  const resize = () => { const r = canvas.parentElement.getBoundingClientRect(); if (!r.width) return; // another phone screen is open
+    view = [Math.max(1, r.width), Math.max(1, r.height)]; renderer.setSize(view[0], view[1], false); sky.resize(view[0], view[1]); dirty = true; };
   const watch = new ResizeObserver(resize); watch.observe(canvas.parentElement);
   const seen = new IntersectionObserver(([e]) => { active = e.isIntersecting; dirty = true; }); seen.observe(canvas.parentElement);
   manager.onProgress = (_u, n, total) => { if (!ready) onProgress(n / total); };

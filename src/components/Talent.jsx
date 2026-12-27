@@ -1,4 +1,5 @@
 import { kindOf } from '../lib/kinds';
+import { money } from '../lib/profile';
 import { workOf } from '../lib/works';
 
 // People in the same craft share a room, so each one gets a different corner of it: [zoom, focus point].
@@ -22,7 +23,7 @@ export default function Talent({ people, onView }) {
           <span className="person-face">{c.avatarUrl ? <img src={c.avatarUrl} alt="" loading="lazy" decoding="async" /> : <span className="face">{c.name?.[0]?.toUpperCase()}</span>}</span>
           <h3>{c.name}{!c.isDbProfile && <em>Sample</em>}</h3>
           <p>{c.role}<br />{c.location}</p>
-          <strong>{c.rate}</strong>
+          <strong>{money(c.rate)}</strong>
           <button type="button" className="btn ghost small">See profile</button>
         </article>
       ))}

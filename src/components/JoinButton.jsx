@@ -24,7 +24,7 @@ export default function JoinButton({ role, line, onClick }) {
   return (
     <button type="button" className={`join ${creator ? 'join-main' : ''}`} onClick={onClick}>
       <i>{creator ? <Iris /> : <Signature />}</i>
-      <span><b>Join as {role}</b><small>{line}</small></span>
+      <span><b>{creator ? 'I want to hire' : 'I want work'}</b><small>{line}</small></span>
     </button>
   );
 }

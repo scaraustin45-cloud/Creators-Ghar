@@ -65,8 +65,13 @@ function Booking({ b, me, people, job, unseen, onChat, onStatus, onPerson }) {
 }
 
 // Only the logged-in person's own profile and bookings, with the ones that need an answer on top.
-export default function Dashboard({ user, profile, people, jobs, bookings, unseen, onChat, onStatus, onEdit, onPerson, onLogin, onLogout }) {
-  if (!user) return <p className="empty">Log in to see your bookings and answers. <button className="link" onClick={onLogin}>Log in</button></p>;
+export default function Dashboard({ user, profile, people, jobs, bookings, unseen, onChat, onStatus, onEdit, onPerson, onLogin, onJoin, onOpen, onLogout }) {
+  if (!user) return (
+    <div className="guest">
+      <p>Log in to see your bookings and answers, your messages and your profile.</p>
+      <div className="row"><button className="btn" onClick={onLogin}>Log in</button><button className="btn ghost" onClick={onJoin}>Create an account</button></div>
+    </div>
+  );
   const mine = people[user.id], name = profile?.full_name || user.name, works = profile?.portfolio_urls?.length || 0;
   const ended = (b) => ['completed', 'rejected'].includes(stateOf(b));
   const groups = [
@@ -85,7 +90,7 @@ export default function Dashboard({ user, profile, people, jobs, bookings, unsee
           <button className="link only-phone" onClick={onLogout}>Log out</button>
         </span>
       </div>
-      {!bookings.length && <p className="empty">No bookings yet. Offers you send or receive will show up here.</p>}
+      {!bookings.length && <div className="guest"><p>No bookings yet. Send someone an offer or apply for a job, and it will show up here.</p><div className="row"><button className="btn small" onClick={() => onOpen('freelancers')}>Find a freelancer</button><button className="btn ghost small" onClick={() => onOpen('jobs')}>Find work</button></div></div>}
       {groups.map(([title, list]) => list.length > 0 && (
         <section key={title} className="deals" aria-label={title}>
           <h3 className="group">{title}<em>{list.length}</em></h3>

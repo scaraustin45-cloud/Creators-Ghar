@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { uploadMedia } from '../lib/uploadMedia';
-import { longDay, PROFILE_COLUMNS, today } from '../lib/profile';
+import { money, longDay, PROFILE_COLUMNS, today } from '../lib/profile';
 import { MAX_WORKS, videoLink, workOf } from '../lib/works';
 import { kindOf } from '../lib/kinds';
 import { useScreen } from '../lib/screen';
@@ -110,7 +110,7 @@ export default function ProfilePage({ person, isMe, jobs, chatWith, onClose, onH
         </header>
         {shared && shared !== 'Link copied' && <p className="page-note">Copy this link: {shared}</p>}
         {!person.userId && <p className="page-note">{person.isDbProfile ? 'Not linked to an account yet, so they can’t be booked.' : 'You can look around, but samples can’t be booked.'}</p>}
-        {!person.isCreator && person.rate && <p className="page-rate"><span>Starting rate</span><strong>{person.rate}</strong></p>}
+        {!person.isCreator && person.rate && <p className="page-rate"><span>Starting rate</span><strong>{money(person.rate)}</strong></p>}
         {person.bio && <p className="page-bio">{person.bio}</p>}
         {person.skills?.length > 0 && <p className="page-note">Good with {person.skills.join(', ')}.</p>}
 

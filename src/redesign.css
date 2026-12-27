@@ -218,3 +218,7 @@ body { margin: 0; background: #0a0d13; }
 
 .credits { padding-block: 0 110px; color: var(--mute); font-size: .92rem; } .credits summary { width: fit-content; padding: 10px 0; cursor: pointer; } .credits summary:hover { color: var(--lamp); }
 .credits p { max-width: 68ch; } .credits ul { columns: 260px; gap: 28px; margin: 14px 0 0; padding: 0; list-style: none; } .credits li { padding: 4px 0; break-inside: avoid; } .credits a { color: var(--bone); }
+
+/* Section heads say what the section is for */
+.head > div:first-child { margin-right: auto; } .head p { margin: 12px 0 0; color: var(--mute); } .me + .guest { margin-top: 32px; } .guest p { max-width: 44ch; margin: 0 0 22px; color: var(--mute); }
+.on-phone, .how-pick, .tiles, .dock { display: none; }

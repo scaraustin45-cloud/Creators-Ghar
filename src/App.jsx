@@ -3,12 +3,14 @@ import { CREATORS, LIVE_GIGS } from './data/marketplaceData';
 import { HireModal, PostJobModal } from './components/Modals';
 import JoinModal from './components/JoinModal';
 import { emailLink, supabase } from './lib/supabaseClient';
+import { usePlace } from './lib/place';
 import { cleanName, ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
 import ProfilePage from './components/ProfilePage';
 import Home from './components/Home';
 import Chat from './components/Chat';
 import './redesign.css';
+import './phone.css';
 const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
 
 // The profiles table has no category column, so derive it from the chosen role.
@@ -25,7 +27,7 @@ const personInAddress = () => /^#profile-([\w-]+)$/.exec(window.location.hash)?.
 const SAMPLES = CREATORS.map((c) => ({ ...c, key: `sample-${c.id}` }));
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('freelancers');
+  const place = usePlace();
   const [personKey, setPersonKey] = useState(personInAddress);
   const openedHere = useRef(false);
   const [freshJob, setFreshJob] = useState(null);
@@ -99,7 +101,7 @@ export default function App() {
           isCreator: /creator/i.test(row.account_type || ''),
           profileId: row.id,
           userId: row.user_id,
-          name: row.full_name,
+          name: cleanName(row.full_name), // some people typed their email as their name
           role: row.primary_role || '',
           category: categoryFromRole(row.primary_role),
           location: row.city || 'Nepal',
@@ -156,7 +158,7 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname);
     setPersonKey(null);
   };
-  const openTab = (tab) => { setFreshJob(null); setActiveTab(tab); };
+  const openTab = (tab) => { setFreshJob(null); place.open(tab); };
 
   // On login: fetch bookings, and find or create this person's profile.
   const account = currentUser?.account;
@@ -247,8 +249,8 @@ export default function App() {
         onNews={loadInquiries}
         unseen={unseen}
         onChat={setChatId}
-        tab={activeTab}
-        setTab={openTab}
+        place={place}
+        onOpen={openTab}
         onStatus={updateBookingStatus}
         onApply={applyFor}
       />
@@ -305,7 +307,7 @@ export default function App() {
           onClose={() => { setPostJobOpen(false); setEditJob(null); }}
           onJobPosted={async (id) => {
             await fetchJobs();
-            setActiveTab('jobs');
+            place.open('jobs');
             setFreshJob({ id, edited: Boolean(editJob), at: Date.now() });
           }}
         />

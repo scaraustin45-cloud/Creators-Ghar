@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { onPhone } from '../lib/place';
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n) => Math.min(1, Math.max(0, n));
@@ -41,7 +42,7 @@ export const Fly = ({ text, letters }) => (letters ? [...text] : text.split(' ')
 
 export function useFlyIn() {
   useEffect(() => {
-    if (calm()) return;
+    if (calm() || onPhone()) return; // on a phone the words simply stay put
     let spots = [], end = 1, start = 0, shown = -1;
     const update = () => {
       const at = clamp((window.scrollY - start) / (end - start));
