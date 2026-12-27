@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KINDS, kindOf } from '../lib/kinds';
+import { cleanName } from '../lib/profile';
 
 const DAY = 86400000;
 const midnight = () => new Date().setHours(0, 0, 0, 0);
@@ -37,18 +38,19 @@ function Manage({ job, answers, onEdit, onDelete }) {
   );
 }
 
-function Job({ job, me, answers, onApply, onOpen, onEdit, onDelete }) {
+function Job({ job, me, person, fresh, answers, onPerson, onApply, onOpen, onEdit, onDelete }) {
   const date = when(job.shootDate), mine = job.userId && job.userId === me, closed = isClosed(job);
   return (
-    <article data-closed={(closed && !mine) || undefined}>
+    <article id={job.id} data-closed={(closed && !mine) || undefined} data-fresh={fresh ? true : undefined}>
       <div className="job-pic">
         <img src={job.coverUrl || `/crafts/${kindOf(job.tag)[1]}.webp`} alt="" loading="lazy" decoding="async" />
         <span data-soon={date.soon || undefined}>{date.label}</span>
       </div>
       <div className="job-info">
+        {fresh && <p role="status" className="job-live">{fresh.edited ? 'Your changes are live.' : 'Your job is live. Freelancers can apply now.'}</p>}
         <p className="job-kind">{job.tag}{!job.jobId && <em>Sample</em>}</p>
         <h3>{job.title}</h3>
-        <p>{job.creator?.trim()}{posted(job.createdAt)}</p>
+        <p>{person ? <button type="button" className="name" onClick={() => onPerson(person)}>{cleanName(job.creator?.trim())}</button> : cleanName(job.creator?.trim())}{posted(job.createdAt)}</p>
         <footer>
           <strong>{job.budget}</strong>
           {job.userId && !mine && !closed && <button className="btn small" onClick={() => onApply(job)}>Apply</button>}
@@ -61,9 +63,11 @@ function Job({ job, me, answers, onApply, onOpen, onEdit, onDelete }) {
   );
 }
 
-export default function Jobs({ jobs, me, bookings, onApply, onOpen, onEdit, onDelete }) {
+// `fresh` is the job this person just posted or changed: the page goes straight to it.
+export default function Jobs({ jobs, me, people, fresh, bookings, onPerson, onApply, onOpen, onEdit, onDelete }) {
   const [kind, setKind] = useState('All');
   const [showClosed, setShowClosed] = useState(false);
+  useEffect(() => { if (fresh) document.getElementById(`job-${fresh.id}`)?.scrollIntoView({ block: 'center', behavior: 'instant' }); }, [fresh]);
   const kinds = KINDS.filter((k) => jobs.some((j) => kindOf(j.tag) === k)).map(([name]) => name);
   const current = kinds.includes(kind) ? kind : 'All';
   // Open jobs first, then the samples. Closed ones stay out of the way until asked for.
@@ -74,7 +78,7 @@ export default function Jobs({ jobs, me, bookings, onApply, onOpen, onEdit, onDe
     <>
       {kinds.length > 1 && <div className="kinds" role="group" aria-label="Kind of work">{['All', ...kinds].map((k) => <button key={k} type="button" aria-pressed={current === k} onClick={() => setKind(k)}>{k}</button>)}</div>}
       {!list.length && <p className="empty">No open jobs here yet. Post the first one.</p>}
-      <div className="board">{list.map((j) => <Job key={j.id} job={j} me={me} answers={bookings.filter((b) => j.jobId && b.gig_id === j.jobId).length} onApply={onApply} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete} />)}</div>
+      <div className="board">{list.map((j) => <Job key={j.id} job={j} me={me} person={people[j.userId]} fresh={fresh?.id === j.jobId ? fresh : null} onPerson={onPerson} answers={bookings.filter((b) => j.jobId && b.gig_id === j.jobId).length} onApply={onApply} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete} />)}</div>
       {hidden.length > 0 && <button type="button" className="link show-closed" onClick={() => setShowClosed(!showClosed)}>{showClosed ? 'Hide closed jobs' : `Show ${hidden.length} closed job${hidden.length > 1 ? 's' : ''}`}</button>}
     </>
   );

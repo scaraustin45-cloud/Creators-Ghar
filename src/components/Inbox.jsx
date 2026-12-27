@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { ago, useAway } from '../lib/menu';
+import { otherIn } from '../lib/profile';
+import Face from './Face';
 
 const preview = (m, me) => `${m.sender_id === me ? 'You: ' : ''}${{ photo: 'Photo', voice: 'Voice message' }[m.attachment_kind] || m.body}`;
 
 // Shortcut in the top bar to every chat of the logged-in person, newest first.
-export default function Inbox({ me, bookings, unseen, onChat }) {
+export default function Inbox({ me, people, bookings, unseen, onChat }) {
   const [open, setOpen] = useState(false);
   const [latest, setLatest] = useState(null);
   const box = useRef(null);
@@ -26,7 +28,7 @@ export default function Inbox({ me, bookings, unseen, onChat }) {
   const waiting = unseen.filter((m) => m.sender_id !== me);
   const chats = latest && bookings
     .filter((b) => latest[b.id] || b.status !== 'rejected')
-    .map((b) => ({ b, last: latest[b.id], count: waiting.filter((m) => m.booking_id === b.id).length, at: latest[b.id]?.created_at || b.created_at }))
+    .map((b) => ({ b, other: otherIn(b, me, people), last: latest[b.id], count: waiting.filter((m) => m.booking_id === b.id).length, at: latest[b.id]?.created_at || b.created_at }))
     .sort((x, y) => new Date(y.at) - new Date(x.at));
 
   return (
@@ -40,9 +42,10 @@ export default function Inbox({ me, bookings, unseen, onChat }) {
           <h3>Messages</h3>
           {!chats && <p>Loading your chats...</p>}
           {chats?.length === 0 && <p>No chats yet. A chat opens when someone applies for a job or sends an offer.</p>}
-          <ul>{chats?.map(({ b, last, count, at }) => (
+          <ul>{chats?.map(({ b, other, last, count, at }) => (
             <li key={b.id} data-fresh={count > 0 || undefined}><button type="button" onClick={() => { setOpen(false); onChat(b.id); }}>
-              <strong>{b.client_id === me ? b.freelancer_name : b.client_name}{count > 0 && <em>{count} new</em>}</strong>
+              <Face name={other.name} photo={other.photo} />
+              <strong>{other.name}{count > 0 && <em>{count} new</em>}</strong>
               <span className="dm-line">{last ? preview(last, me) : 'No messages yet. Say hello.'}</span>
               <small>{ago(at)}</small>
             </button></li>

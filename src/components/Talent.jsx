@@ -1,4 +1,5 @@
 import { kindOf } from '../lib/kinds';
+import { workOf } from '../lib/works';
 
 // People in the same craft share a room, so each one gets a different corner of it: [zoom, focus point].
 const CORNERS = [[1, '50% 50%'], [1.9, '76% 58%'], [1.9, '22% 62%'], [1.7, '56% 88%']];
@@ -8,7 +9,7 @@ export default function Talent({ people, onView }) {
   const seen = {};
   const cards = people.map((c) => {
     const room = kindOf(`${c.role} ${c.category}`)[1], sample = c.portfolioUrls?.[0];
-    if (sample) return { c, cover: sample, corner: CORNERS[0] };
+    if (sample) { const { thumb, video } = workOf(sample); return { c, cover: thumb, corner: video ? [1.36, '50% 50%'] : CORNERS[0] }; }
     seen[room] = (seen[room] ?? -1) + 1;
     return { c, cover: `/crafts/${room}.webp`, corner: CORNERS[seen[room] % CORNERS.length] };
   });
@@ -22,7 +23,7 @@ export default function Talent({ people, onView }) {
           <h3>{c.name}{!c.isDbProfile && <em>Sample</em>}</h3>
           <p>{c.role}<br />{c.location}</p>
           <strong>{c.rate}</strong>
-          <button type="button" className="btn ghost small">View and book</button>
+          <button type="button" className="btn ghost small">See profile</button>
         </article>
       ))}
     </div>

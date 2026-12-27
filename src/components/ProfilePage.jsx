@@ -1,0 +1,147 @@
+import { useRef, useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { uploadMedia } from '../lib/uploadMedia';
+import { longDay, PROFILE_COLUMNS, today } from '../lib/profile';
+import { MAX_WORKS, videoLink, workOf } from '../lib/works';
+import { kindOf } from '../lib/kinds';
+import { useScreen } from '../lib/screen';
+import Face from './Face';
+import './ProfilePage.css';
+
+// One work, large. Arrow keys and buttons go to the next one.
+function Viewer({ works, at, name, onMove, onClose, onRemove }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useScreen(onClose, { lock: true });
+  const work = works[at], move = (by) => { setAsking(false); onMove((at + by + works.length) % works.length); };
+  const onKey = (e) => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); };
+  const remove = async () => { setBusy(true); await onRemove(work.url); setBusy(false); };
+  return (
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={`Work ${at + 1} of ${works.length} by ${name}`} onKeyDown={onKey} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      {work.video
+        ? <iframe key={work.url} data-tall={work.tall || undefined} src={`https://www.youtube-nocookie.com/embed/${work.video}`} title={`Video by ${name}`} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+        : <img key={work.url} src={work.url} alt={`Work ${at + 1} by ${name}`} />}
+      {works.length > 1 && <><button type="button" className="viewer-move" aria-label="Previous work" onClick={() => move(-1)}>‹</button><button type="button" className="viewer-move" aria-label="Next work" onClick={() => move(1)}>›</button></>}
+      <button type="button" className="round-close" autoFocus aria-label="Close this work" onClick={onClose}>✕</button>
+      <p>
+        <span>{at + 1} of {works.length}</span>
+        {work.video && <a className="link" href={work.url} target="_blank" rel="noopener noreferrer">Open on YouTube</a>}
+        {onRemove && (asking
+          ? <><button type="button" className="btn small danger" disabled={busy} onClick={remove}>{busy ? 'Removing' : 'Yes, remove it'}</button><button type="button" className="link" onClick={() => setAsking(false)}>Keep it</button></>
+          : <button type="button" className="link" onClick={() => setAsking(true)}>Remove</button>)}
+      </p>
+    </div>
+  );
+}
+
+// Someone's own page: who they are, all their work, and the jobs they have open.
+export default function ProfilePage({ person, isMe, jobs, chatWith, onClose, onHire, onMessage, onEdit, onApply, onSaved }) {
+  const [viewing, setViewing] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [link, setLink] = useState(null); // text of the YouTube link box, or null when it is closed
+  const [shared, setShared] = useState('');
+  const picker = useRef(null);
+  useScreen(onClose, { lock: true });
+
+  const works = (person.portfolioUrls || []).map(workOf);
+  const cover = works[0] || { thumb: `/crafts/${kindOf(`${person.role} ${person.category}`)[1]}.webp` };
+  const open = jobs.filter((j) => j.jobId && j.userId === person.userId && person.userId && !(j.shootDate && j.shootDate < today()));
+
+  // Reads the newest list first, so a second phone or tab never undoes the other's changes.
+  const change = async (edit) => {
+    const { data, error: failed } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', person.profileId).limit(1);
+    if (failed || !data[0]) throw new Error('Your work was not saved. Check your internet and try again.');
+    const { data: saved, error: refused } = await supabase.from('profiles').update({ portfolio_urls: edit(data[0].portfolio_urls || []) }).eq('id', person.profileId).select(PROFILE_COLUMNS);
+    if (refused || !saved.length) throw new Error('Your work was not saved. Log in again and retry.');
+    onSaved(saved[0]);
+  };
+  const add = async (e) => {
+    const files = [...e.target.files], room = MAX_WORKS - works.length;
+    e.target.value = '';
+    if (!files.length) return;
+    setError(files.length > room ? `A profile holds ${MAX_WORKS} works, so only the first ${Math.max(room, 0)} were added.` : '');
+    const chosen = files.slice(0, Math.max(room, 0)), done = [];
+    try {
+      for (const file of chosen) {
+        setBusy(chosen.length > 1 ? `Adding ${done.length + 1} of ${chosen.length}` : 'Adding your photo');
+        done.push(await uploadMedia(file, 'portfolios'));
+      }
+    } catch (err) { setError(err.message); }
+    try { if (done.length) await change((now) => [...done, ...now]); } catch (err) { setError(err.message); }
+    setBusy('');
+  };
+  const addVideo = async (e) => {
+    e.preventDefault();
+    const url = videoLink(link);
+    if (!url) { setError('That is not a YouTube video link. Open the video, tap Share, and copy the link.'); return; }
+    if (works.length >= MAX_WORKS) { setError(`A profile holds ${MAX_WORKS} works. Remove one first.`); return; }
+    setError(''); setBusy('Adding your video');
+    try { await change((now) => [url, ...now.filter((u) => u !== url)]); setLink(null); } catch (err) { setError(err.message); }
+    setBusy('');
+  };
+  const remove = async (url) => {
+    try { await change((now) => now.filter((u) => u !== url)); } catch (err) { setError(err.message); }
+    setViewing(null);
+  };
+  const share = async () => {
+    const url = `${window.location.origin}/#profile-${person.key}`;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: `${person.name} on Creators Ghar`, url }).catch(() => {}); return; }
+    try { await navigator.clipboard.writeText(url); setShared('Link copied'); } catch { setShared(url); }
+  };
+
+  return (
+    <div className="page" role="dialog" aria-modal="true" aria-labelledby="page-name">
+      <div className="page-cover" aria-hidden="true"><img src={cover.thumb} alt="" data-video={cover.video ? true : undefined} /></div>
+      <button type="button" className="round-close" autoFocus aria-label="Close profile" onClick={onClose}>✕</button>
+      <div className="page-in">
+        <header>
+          <Face name={person.name} photo={person.avatarUrl} />
+          <div>
+            <h2 id="page-name">{person.name}</h2>
+            <p>{[person.role, person.location].filter(Boolean).join(', ')}{!person.isDbProfile && '. This is a sample profile.'}</p>
+          </div>
+          <div className="row">
+            {isMe && <button type="button" className="btn ghost small" onClick={onEdit}>Edit details</button>}
+            {!isMe && !person.isCreator && person.userId && <button type="button" className="btn" onClick={() => onHire(person)}>Hire {person.name.split(' ')[0]}</button>}
+            {!isMe && chatWith && <button type="button" className="btn ghost" onClick={() => onMessage(chatWith)}>Message</button>}
+            {person.isDbProfile && <button type="button" className="btn ghost small" onClick={share}>{shared === 'Link copied' ? shared : 'Share profile'}</button>}
+          </div>
+        </header>
+        {shared && shared !== 'Link copied' && <p className="page-note">Copy this link: {shared}</p>}
+        {!person.userId && <p className="page-note">{person.isDbProfile ? 'Not linked to an account yet, so they can’t be booked.' : 'You can look around, but samples can’t be booked.'}</p>}
+        {!person.isCreator && person.rate && <p className="page-rate"><span>Starting rate</span><strong>{person.rate}</strong></p>}
+        {person.bio && <p className="page-bio">{person.bio}</p>}
+        {person.skills?.length > 0 && <p className="page-note">Good with {person.skills.join(', ')}.</p>}
+
+        <section aria-label="Work">
+          <div className="page-head">
+            <h3>{isMe ? 'My work' : 'Work'}{works.length > 0 && <em>{works.length}</em>}</h3>
+            {isMe && <span className="row">
+              <input ref={picker} type="file" accept="image/*" multiple hidden onChange={add} />
+              <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => picker.current.click()}>{busy || 'Add photos'}</button>
+              <button type="button" className="btn ghost small" disabled={Boolean(busy)} aria-expanded={link !== null} onClick={() => { setError(''); setLink(link === null ? '' : null); }}>Add a YouTube video</button>
+            </span>}
+          </div>
+          {link !== null && isMe && <form className="page-link" onSubmit={addVideo}><label>YouTube link<input autoFocus required value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtu.be/..." /></label><button className="btn small" disabled={Boolean(busy)}>Add video</button></form>}
+          {error && <p role="alert" className="page-error">{error}</p>}
+          {works.length > 0 ? (
+            <ul className="page-works">{works.map((w, i) => (
+              <li key={`${w.url}-${i}`}><button type="button" aria-label={`Open ${w.video ? 'video' : 'photo'} ${i + 1}`} onClick={() => setViewing(i)}><img src={w.thumb} alt="" loading="lazy" decoding="async" data-video={w.video ? true : undefined} />{w.video && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>}</button></li>
+            ))}</ul>
+          ) : <p className="page-empty">{isMe ? 'Nothing here yet. Add your best photos, designs or videos so people can see what you do.' : `${person.name} has not added any work yet.`}</p>}
+        </section>
+
+        {person.isCreator && (open.length > 0 || !isMe) && (
+          <section aria-label="Open jobs">
+            <div className="page-head"><h3>Open jobs{open.length > 0 && <em>{open.length}</em>}</h3></div>
+            {open.length ? <ul className="page-jobs">{open.map((j) => (
+              <li key={j.id}><div><b>{j.title}</b><span>{j.tag}, {j.shootDate ? longDay(j.shootDate) : 'flexible date'}</span></div><strong>{j.budget}</strong>{!isMe && <button type="button" className="btn small" onClick={() => onApply(j)}>Apply</button>}</li>
+            ))}</ul> : <p className="page-empty">No open jobs right now.</p>}
+          </section>
+        )}
+      </div>
+      {viewing !== null && works[viewing] && <Viewer works={works} at={viewing} name={person.name} onMove={setViewing} onClose={() => setViewing(null)} onRemove={isMe ? remove : null} />}
+    </div>
+  );
+}

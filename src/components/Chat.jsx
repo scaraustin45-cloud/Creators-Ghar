@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { canRecord, openFiles, sendFile, shrinkPhoto } from '../lib/chatFiles';
+import { canRecord, openFiles, sendFile } from '../lib/chatFiles';
+import { shrinkPhoto } from '../lib/shrinkPhoto';
+import { longDay, money, otherIn } from '../lib/profile';
+import { useScreen } from '../lib/screen';
 import { Attachment, BlockForm, ReportForm, VoiceRecorder } from './ChatExtras';
+import Face from './Face';
 
 const PAGE = 100;
 const OFFLINE = 'Could not load the messages. Check your internet and try again.';
@@ -12,8 +16,31 @@ function day(iso) {
 }
 const withLinks = (text) => text.split(/(https?:\/\/[^\s<>"]+)/g).map((part, i) => (i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer nofollow">{part}</a> : part));
 
+// Messages sent close together by one person read as one group, with one photo and one time.
+const together = (a, b) => Boolean(a && b) && a.sender_id === b.sender_id && day(a.created_at) === day(b.created_at) && new Date(b.created_at) - new Date(a.created_at) < 5 * 60000;
+const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s){1,14}$/u;
+const FIRST_WORDS = { hiring: ['Hi! 👋', 'When can you start?', 'Can you show me some of your work?'], working: ['Hi! 👋', 'I am free on that date.', 'Can you tell me more about the work?'] };
+
+// The offer that started the chat, with the answer buttons for the person who received it.
+function Offer({ booking, me, other, onStatus, onError }) {
+  const [busy, setBusy] = useState(false);
+  const sent = booking.sender_id === me, status = booking.status || 'pending';
+  const answer = async (next) => { setBusy(true); onError(await onStatus(booking.id, next) || ''); setBusy(false); };
+  return (
+    <div className="chat-offer">
+      <p>{sent ? 'You' : other} {booking.gig_id ? 'applied for the job' : 'sent an offer'}</p>
+      <strong>{money(booking.offered_budget)}</strong>
+      <p>{booking.proposed_date ? longDay(booking.proposed_date) : 'Flexible date'}</p>
+      {booking.project_details && <blockquote>{booking.project_details}</blockquote>}
+      {status === 'pending' && !sent
+        ? <span className="row"><button type="button" className="btn small" disabled={busy} onClick={() => answer('accepted')}>Accept</button><button type="button" className="btn ghost small" disabled={busy} onClick={() => answer('rejected')}>Reject</button></span>
+        : <em>{{ pending: 'Waiting for an answer', accepted: 'Accepted', delivered: 'Work delivered', completed: 'Finished', rejected: 'Turned down' }[status]}</em>}
+    </div>
+  );
+}
+
 // Private chat for one booking. Only its two people can read it. `onRead` runs after new messages are marked as seen.
-export default function Chat({ booking, me, onRead, onClose }) {
+export default function Chat({ booking, me, people, onStatus, onPerson, onRead, onClose }) {
   const [messages, setMessages] = useState(null);
   const [more, setMore] = useState(false);
   const [text, setText] = useState('');
@@ -23,12 +50,13 @@ export default function Chat({ booking, me, onRead, onClose }) {
   const [recording, setRecording] = useState(false);
   const [panel, setPanel] = useState(''); // 'report' or 'block' replaces the messages
   const [blocked, setBlocked] = useState(null); // null until we know
+  const [menu, setMenu] = useState(false);
   const links = useRef({}), picker = useRef(null);
-  const list = useRef(null), box = useRef(null), latest = useRef(0), limit = useRef(PAGE), atEnd = useRef(true), read = useRef(onRead), close = useRef(onClose);
-  useEffect(() => { read.current = onRead; close.current = onClose; });
+  const list = useRef(null), box = useRef(null), latest = useRef(0), limit = useRef(PAGE), atEnd = useRef(true), read = useRef(onRead);
+  useEffect(() => { read.current = onRead; });
+  useScreen(() => (menu ? setMenu(false) : onClose()));
 
-  const other = booking.client_id === me ? booking.freelancer_name : booking.client_name;
-  const otherId = booking.client_id === me ? booking.freelancer_id : booking.client_id;
+  const { id: otherId, hiring, person, name: other, photo, role } = otherIn(booking, me, people);
   const closed = booking.status === 'rejected';
 
   const load = useCallback(async () => {
@@ -72,11 +100,7 @@ export default function Chat({ booking, me, onRead, onClose }) {
   };
 
   useEffect(() => {
-    const before = document.activeElement;
     if (matchMedia('(pointer: fine)').matches) box.current?.focus();
-    const esc = (e) => { if (e.key === 'Escape') close.current(); };
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('keydown', esc); before?.focus?.({ preventScroll: true }); };
   }, []);
 
   // Follow new messages, unless the person has scrolled up to read older ones.
@@ -117,29 +141,40 @@ export default function Chat({ booking, me, onRead, onClose }) {
   };
   const older = () => { atEnd.current = false; limit.current += PAGE; load(); };
   const lastMine = messages?.findLast((m) => m.sender_id === me);
+  const show = (next) => { setMenu(false); setRecording(false); setPanel(next); };
+  const start = (words) => { setText(words); box.current?.focus(); };
 
   return (
     <div className="chat-back" onPointerDown={(e) => { if (e.target === e.currentTarget && !text.trim() && !recording && !panel) onClose(); }}>
-      <section className="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+      <section className="chat" role="dialog" aria-modal="true" aria-labelledby="chat-title" onPointerDown={(e) => { if (menu && !e.target.closest('.chat-menu')) setMenu(false); }}>
         <header>
-          <div><h3 id="chat-title">{other}</h3><p>{booking.project_details}</p></div>
-          {blocked === false && <button type="button" className="link" aria-expanded={panel === 'block'} onClick={() => { setRecording(false); setPanel(panel === 'block' ? '' : 'block'); }}>Block</button>}
-          <button type="button" className="link" aria-expanded={panel === 'report'} onClick={() => { setRecording(false); setPanel(panel === 'report' ? '' : 'report'); }}>Report</button>
-          <button type="button" aria-label="Close chat" onClick={onClose}>✕</button>
+          <button type="button" className="chat-who" disabled={!person} title={person ? 'See profile' : undefined} onClick={() => onPerson(person)}><Face name={other} photo={photo} /><span><strong id="chat-title">{other}</strong><small>{role || (hiring ? 'Freelancer' : 'Creator')}</small></span></button>
+          <div className="chat-menu">
+            <button type="button" className="chat-icon" aria-label="More options" aria-expanded={menu} onClick={() => setMenu(!menu)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="12" cy="18.5" r="1.4" /></svg></button>
+            {menu && <div>
+              {person && <button type="button" onClick={() => { setMenu(false); onPerson(person); }}>See profile</button>}
+              {blocked === false && <button type="button" onClick={() => show('block')}>Block</button>}
+              <button type="button" onClick={() => show('report')}>Report</button>
+            </div>}
+          </div>
+          <button type="button" className="chat-icon" aria-label="Close chat" onClick={onClose}>✕</button>
         </header>
         {panel === 'report' && <ReportForm bookingId={booking.id} other={other} onBack={() => setPanel('')} onBlock={blocked === false ? () => setPanel('block') : null} />}
         {panel === 'block' && <BlockForm other={other} onBlock={() => block(true)} onBack={() => setPanel('')} />}
         <div className="chat-list" hidden={Boolean(panel)} ref={list} tabIndex={0} role="log" aria-label="Messages" onScroll={(e) => { const l = e.currentTarget; atEnd.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60; }}>
           {more && <button type="button" className="link" onClick={older}>Show older messages</button>}
+          {messages && !more && <Offer booking={booking} me={me} other={other} onStatus={onStatus} onError={setError} />}
           {!messages && !error && <p className="chat-note">Loading messages...</p>}
           {messages?.length === 0 && <p className="chat-note">{closed ? 'No messages were sent.' : `Say hello to ${other}. Talk about the work, the time and the place.`}</p>}
           {messages?.map((m, i) => {
             const mine = m.sender_id === me, newDay = !i || day(m.created_at) !== day(messages[i - 1].created_at);
+            const joined = together(messages[i - 1], m), ends = !together(m, messages[i + 1]);
             return (
-              <div key={m.id} className="chat-row" data-mine={mine || undefined}>
+              <div key={m.id} className="chat-row" data-mine={mine || undefined} data-joined={joined || undefined}>
                 {newDay && <p className="chat-note">{day(m.created_at)}</p>}
-                {m.attachment_path ? <Attachment message={m} url={files[m.attachment_path]?.url} /> : <p className="chat-text">{withLinks(m.body)}</p>}
-                <small>{time(m.created_at)}{m === lastMine && m.read_at ? ', seen' : ''}</small>
+                {m.attachment_path ? <Attachment message={m} url={files[m.attachment_path]?.url} /> : <p className="chat-text" data-big={EMOJI.test(m.body) || undefined}>{withLinks(m.body)}</p>}
+                {ends && !mine && <Face name={other} photo={photo} />}
+                {(ends || m === lastMine) && <small>{time(m.created_at)}{m === lastMine && m.read_at ? ', seen' : ''}</small>}
               </div>
             );
           })}
@@ -147,11 +182,12 @@ export default function Chat({ booking, me, onRead, onClose }) {
         {error && !panel && <p role="alert" className="chat-error">{error}</p>}
         {panel ? null : blocked ? <p className="chat-note chat-closed">You blocked {other}. <button type="button" className="link" onClick={() => block(false)}>Unblock</button></p> : closed ? <p className="chat-note chat-closed">This booking was turned down, so the chat is closed.</p> : recording ? <VoiceRecorder onSend={sendVoice} onError={setError} onClose={() => setRecording(false)} /> : (
           <form onSubmit={send}>
+            {messages && !lastMine && !text && <div className="chat-first">{FIRST_WORDS[hiring ? 'hiring' : 'working'].map((w) => <button key={w} type="button" onClick={() => start(w)}>{w}</button>)}</div>}
             <input ref={picker} type="file" accept="image/*" multiple hidden onChange={pick} />
             <button type="button" className="chat-tool" aria-label="Send photos" title="Send photos" disabled={sending} onClick={() => picker.current.click()}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="8.5" cy="10" r="1.6" /><path d="m4 17 5-4 3.5 2.5L16 12l5 4.5" /></svg></button>
             {canRecord() && <button type="button" className="chat-tool" aria-label="Record a voice message" title="Record a voice message" disabled={sending} onClick={() => { setError(''); setRecording(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></svg></button>}
-            <textarea ref={box} rows={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder="Message" aria-label={`Message to ${other}`} />
-            <button className="btn small" disabled={sending || !text.trim()}>{sending ? 'Sending' : 'Send'}</button>
+            <textarea ref={box} rows={1} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder="Write a message" aria-label={`Message to ${other}`} />
+            <button className="btn chat-send" aria-label={sending ? 'Sending' : 'Send'} title="Send" data-busy={sending || undefined} disabled={sending || !text.trim()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12 3.8 4.6 20.5 12 3.8 19.4Zm0 0h7" /></svg></button>
           </form>
         )}
       </section>

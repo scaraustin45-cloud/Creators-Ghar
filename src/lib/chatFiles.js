@@ -5,22 +5,6 @@ export const MAX_SECONDS = 120;
 const SOUND = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
 export const canRecord = () => Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
 
-// Smaller and quicker to send. Redrawing also drops hidden details such as where the photo was taken.
-export async function shrinkPhoto(file) {
-  let picture;
-  try { picture = await createImageBitmap(file); } catch { throw new Error('This photo could not be opened. Try a JPG or PNG.'); }
-  const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(picture.width * scale)); canvas.height = Math.max(1, Math.round(picture.height * scale));
-  const paint = canvas.getContext('2d');
-  paint.fillStyle = '#fff'; paint.fillRect(0, 0, canvas.width, canvas.height);
-  paint.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  picture.close();
-  const blob = await new Promise((done) => { canvas.toBlob(done, 'image/jpeg', 0.82); });
-  if (!blob) throw new Error('This photo could not be opened. Try another one.');
-  return blob;
-}
-
 // Starts the microphone. `onDone` gets the recording, or nothing if it was thrown away.
 export async function startRecording(onDone) {
   let stream;

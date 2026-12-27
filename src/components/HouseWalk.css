@@ -7,7 +7,7 @@
 .walk[data-state='ready'] .walk-poster { visibility: hidden; transition: visibility 0s 1.5s; }
 .walk-wait { position: absolute; left: 50%; bottom: 24px; translate: -50% 0; margin: 0; padding: 10px 20px; border-radius: 99px; background: rgba(8, 11, 17, .8); color: var(--bone); white-space: nowrap; }
 .walk-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, rgba(6, 9, 15, .74), rgba(6, 9, 15, .4) 34%, transparent 58%); opacity: calc(1 - var(--away)); }
-.cg:has(.walk) .bar { background: linear-gradient(rgba(8, 11, 17, .82), rgba(8, 11, 17, .25)); backdrop-filter: none; transition: background-color .4s; } .cg:has(.walk[data-inside='true']) .bar { background-color: rgba(8, 11, 17, .66); }
+.cg:has(.walk[data-under-bar='true']) .bar { background: linear-gradient(rgba(8, 11, 17, .82), rgba(8, 11, 17, .25)); backdrop-filter: none; transition: background-color .4s; } .cg:has(.walk[data-under-bar='true'][data-inside='true']) .bar { background-color: rgba(8, 11, 17, .66); }
 
 .hero-copy { position: absolute; left: clamp(20px, 4vw, 64px); top: 50%; width: min(44%, 680px); translate: 0 -46%; opacity: calc(1 - var(--away)); transform: translateY(calc(var(--away) * -60px)); }
 .walk-shade, .walk-hint { will-change: opacity; } .hero-copy { will-change: opacity, transform; }

@@ -15,6 +15,12 @@ export default function HouseWalk({ names, onPick, children, ref }) {
   const [loaded, setLoaded] = useState(0);
   const [stop, setStop] = useState(-1);
   const [inside, setInside] = useState(false);
+  const [underBar, setUnderBar] = useState(true); // the top bar is see-through only over the house
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => setUnderBar(e.isIntersecting), { rootMargin: '-60px 0px -88% 0px' });
+    watch.observe(section.current);
+    return () => watch.disconnect();
+  }, []);
   const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
@@ -75,7 +81,7 @@ export default function HouseWalk({ names, onPick, children, ref }) {
 
   const here = STOPS[stop];
   return (
-    <section ref={section} className="walk" data-state={state} data-inside={inside} style={{ '--steps': STEPS }}>
+    <section ref={section} className="walk" data-state={state} data-inside={inside} data-under-bar={underBar} style={{ '--steps': STEPS }}>
       <div ref={stage} className="walk-stage">
         {state !== 'failed' && <picture className="walk-poster" aria-hidden="true"><source media="(max-aspect-ratio: 1/1)" srcSet="/house/front-tall.webp" /><img src="/house/front-wide.webp" alt="" fetchPriority="high" /></picture>}
         <div className="walk-shade" aria-hidden="true" />

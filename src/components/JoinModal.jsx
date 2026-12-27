@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { ensureProfile, ROLES } from '../lib/profile';
+import { useScreen } from '../lib/screen';
 import './JoinModal.css';
 
 const CREATOR_ROLE = 'YouTube Creator / Brand';
@@ -11,6 +12,14 @@ const VIEWS = {
   Creator: { photo: 'creator', title: 'Find your crew.', line: 'Hire people for your videos, shoots and designs.' },
   Freelancer: { photo: 'freelancer', title: 'Get paid for your craft.', line: 'Creators find you here and book you directly.' },
 };
+// The site can only send a few emails an hour, and one person has to wait a little between two.
+function explain(err) {
+  const wait = /after (\d+) second/.exec(err?.message || '')?.[1];
+  if (wait) return `Please wait ${wait} seconds, then try again.`;
+  if (err?.code === 'over_email_send_rate_limit' || /rate limit/i.test(err?.message || '')) return 'Too many emails were sent in the last hour, so we could not send yours. Please try again in about an hour.';
+  return err?.message || 'Something went wrong. Please try again.';
+}
+
 const JOIN = ['Create account', 'Creating your account'];
 const PHOTOS = ['door', 'open', 'creator', 'freelancer'];
 const Field = ({ label, children }) => <label className="auth-field"><span>{label}</span>{children}</label>;
@@ -25,26 +34,15 @@ export default function JoinModal({ role, submitted, notice, onSwitch, onClose, 
   const [saving, setSaving] = useState(false);
   const [opened, setOpened] = useState(false);
   const [error, setError] = useState('');
-  const first = useRef(null), latest = useRef({ onClose, onSubmit }), entering = useRef(null);
-  useEffect(() => { latest.current = { onClose, onSubmit }; });
+  const first = useRef(null), latest = useRef({ onSubmit }), entering = useRef(null);
+  useEffect(() => { latest.current = { onSubmit }; });
   const login = role === 'Login', forgot = role === 'Forgot', reset = role === 'Reset', joining = role === 'Creator' || role === 'Freelancer', view = VIEWS[role];
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
-  // The page behind stays still and out of reach while this is open.
+  useScreen(onClose, { lock: true });
   useEffect(() => {
-    const before = document.activeElement, behind = document.querySelectorAll('.cg > :not(.cg-modals)');
-    behind.forEach((el) => { el.inert = true; });
-    document.documentElement.style.overflow = 'hidden';
     if (matchMedia('(pointer: fine)').matches) first.current?.focus();
-    const esc = (e) => { if (e.key === 'Escape') latest.current.onClose(); };
-    document.addEventListener('keydown', esc);
-    return () => {
-      clearTimeout(entering.current);
-      document.removeEventListener('keydown', esc);
-      document.documentElement.style.overflow = '';
-      behind.forEach((el) => { el.inert = false; });
-      before?.focus?.({ preventScroll: true });
-    };
+    return () => clearTimeout(entering.current);
   }, []);
 
   const signUp = async () => {
@@ -98,18 +96,18 @@ export default function JoinModal({ role, submitted, notice, onSwitch, onClose, 
     e.preventDefault();
     if (saving || opened) return;
     setError(''); setResent(''); setUnconfirmed(false); setSaving(true);
-    try { await (login ? logIn : forgot ? askReset : reset ? saveNew : signUp)(); } catch (err) { setError(err.message || 'Something went wrong. Please try again.'); }
+    try { await (login ? logIn : forgot ? askReset : reset ? saveNew : signUp)(); } catch (err) { setError(explain(err)); }
     setSaving(false);
   };
 
   const resend = async () => {
     if (checkEmail === 'reset') {
       const { error: again } = await supabase.auth.resetPasswordForEmail(form.email.trim(), { redirectTo: window.location.origin });
-      setResent(again ? again.message : 'Sent. Check your spam folder too.');
+      setResent(again ? explain(again) : 'Sent. Check your spam folder too.');
       return;
     }
     const { error: failed } = await supabase.auth.resend({ type: 'signup', email: form.email.trim(), options: { emailRedirectTo: window.location.origin } });
-    setResent(failed ? failed.message : 'Sent. Check your spam folder too.');
+    setResent(failed ? explain(failed) : 'Sent. Check your spam folder too.');
   };
   const change = (next) => { setError(''); setResent(''); setUnconfirmed(false); onSwitch(next); };
 

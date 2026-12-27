@@ -7,11 +7,12 @@ import Talent from './Talent';
 import { MODEL_CREDITS } from '../data/credits';
 import Inbox from './Inbox';
 import NotificationBell from './NotificationBell';
+import Face from './Face';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
 
 const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
 
-export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, tab, setTab, onStatus, onView, onApply }) {
+export default function Home({ user, people, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, tab, setTab, onStatus, onApply }) {
   useFlyIn();
   const [cat, setCat] = useState(null);
   const talent = cat === null ? creators : creators.filter((c) => CATS[cat][1].test([c.role, c.category, ...(c.skills || [])].join(' ')));
@@ -27,7 +28,7 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
         <a href="#" className="brand">Creators <b>Ghar</b></a>
         <nav><a href="#marketplace" onClick={() => setTab('freelancers')}>Talent</a><a href="#marketplace" onClick={() => setTab('jobs')}>Opportunities</a><button type="button" onClick={() => walk.current?.walkTo(0)}>Crafts</button><a href="#how">How it works</a><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
         <div className="actions">
-          {user ? (<><Inbox key={`dm-${user.id}`} me={user.id} bookings={bookings} unseen={unseen} onChat={onChat} /><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} onChat={(id) => { go('bookings'); onChat(id); }} /><button className="who" title="My dashboard" aria-label="My dashboard" onClick={() => go('bookings')}><i>{user.name[0].toUpperCase()}</i><span>My dashboard</span></button><button className="link logout" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
+          {user ? (<><Inbox key={`dm-${user.id}`} me={user.id} people={people} bookings={bookings} unseen={unseen} onChat={onChat} /><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} onChat={(id) => { go('bookings'); onChat(id); }} /><button className="who" title="My dashboard" aria-label="My dashboard" onClick={() => go('bookings')}><Face name={profile?.full_name || user.name} photo={profile?.avatar_url} /><span>My dashboard</span></button><button className="link logout" onClick={onLogout}>Log out</button></>) : <button className="link" onClick={() => onJoin('Login')}>Log in</button>}
         </div>
       </header>
 
@@ -57,12 +58,12 @@ export default function Home({ user, onLogout, onJoin, onPostJob, youtube, creat
           {tab === 'freelancers' && (<>
             {cat !== null && <button className="link" onClick={() => setCat(null)}>Showing {CATS[cat][0]}. Show everyone</button>}
             {!talent.length && <p className="empty">No one is listed in this craft yet. <button className="link" onClick={() => onJoin('Freelancer')}>Create the first profile</button></p>}
-            <Talent people={talent} onView={onView} />
+            <Talent people={talent} onView={onPerson} />
           </>)}
 
-          {tab === 'jobs' && <Jobs jobs={jobs} me={user?.id} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
+          {tab === 'jobs' && <Jobs key={freshJob?.at} jobs={jobs} me={user?.id} people={people} fresh={freshJob} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
 
-          {tab === 'bookings' && <Dashboard user={user} profile={profile} bookings={bookings} unseen={unseen} onChat={onChat} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onLogout={onLogout} />}
+          {tab === 'bookings' && <Dashboard user={user} profile={profile} people={people} jobs={jobs} onPerson={onPerson} bookings={bookings} unseen={unseen} onChat={onChat} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onLogout={onLogout} />}
         </section>
 
         <section className="wrap why">

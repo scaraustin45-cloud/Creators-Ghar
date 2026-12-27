@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { uploadMedia } from '../lib/uploadMedia';
+import { useScreen } from '../lib/screen';
+import { workOf } from '../lib/works';
 import { PROFILE_COLUMNS, ROLES } from '../lib/profile';
 
 const FIELD = 'mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none';
@@ -10,7 +12,7 @@ const Field = ({ label, children }) => <label className="block text-xs font-bold
 // Creates or edits the logged-in person's own profile.
 export default function ProfileModal({ user, profile, intro, onClose, onSaved }) {
   const [form, setForm] = useState({
-    full_name: profile?.full_name || user.name || '', primary_role: profile?.primary_role || ROLES[0], city: profile?.city || 'Kathmandu',
+    full_name: profile?.full_name || (user.name?.includes('@') ? '' : user.name) || '', primary_role: profile?.primary_role || ROLES[0], city: profile?.city || 'Kathmandu',
     rate: profile?.rate || '',
   });
   const [avatar, setAvatar] = useState(null);
@@ -18,6 +20,7 @@ export default function ProfileModal({ user, profile, intro, onClose, onSaved })
   const [kept, setKept] = useState(profile?.portfolio_urls || []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  useScreen(null);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const roles = ROLES.includes(form.primary_role) ? ROLES : [form.primary_role, ...ROLES];
 
@@ -59,7 +62,7 @@ export default function ProfileModal({ user, profile, intro, onClose, onSaved })
           <Field label={profile?.avatar_url ? 'Change profile photo' : 'Profile photo'}><input type="file" accept="image/*" onChange={(e) => setAvatar(e.target.files?.[0] || null)} className={FILE} /></Field>
           <Field label="Add work samples"><input type="file" accept="image/*" multiple onChange={(e) => setPhotos([...e.target.files])} className={FILE} /></Field>
           {kept.length > 0 && <div className="flex flex-wrap gap-2">{kept.map((url, i) => (
-            <span key={url} className="relative"><img src={url} alt={`Work sample ${i + 1}`} className="h-16 w-16 rounded-xl border border-stone-200 object-cover" />
+            <span key={url} className="relative"><img src={workOf(url).thumb} alt={`Work sample ${i + 1}`} className="h-16 w-16 rounded-xl border border-stone-200 object-cover" />
               <button type="button" aria-label={`Remove work sample ${i + 1}`} onClick={() => setKept(kept.filter((u) => u !== url))} className="absolute -right-1.5 -top-1.5 h-7 w-7 rounded-full border border-stone-300 bg-white text-xs text-slate-700">✕</button></span>
           ))}</div>}
           {error && <p role="alert" className="text-xs font-semibold text-red-600">{error}</p>}

@@ -34,3 +34,17 @@ export function ensureProfile(account) {
   if (!running.has(account.id)) running.set(account.id, load(account).finally(() => running.delete(account.id)));
   return running.get(account.id);
 }
+
+// Older bookings hold an email where the name should be.
+export const cleanName = (name) => (/^\S+@\S+$/.test(name || '') ? name.split('@')[0] : name) || 'Member';
+
+// The other person in a booking, with their photo and role when they have a profile.
+export function otherIn(booking, me, people) {
+  const hiring = booking.client_id === me;
+  const id = hiring ? booking.freelancer_id : booking.client_id;
+  const person = people[id];
+  return { id, hiring, person, name: person?.name || cleanName(hiring ? booking.freelancer_name : booking.client_name), photo: person?.avatarUrl, role: person && [person.role, person.location].filter(Boolean).join(', ') };
+}
+
+export const money = (budget) => (/^[\d,.\s]+$/.test(budget || '') ? `NPR ${budget.trim().replace(/^\d{4,}$/, (n) => Number(n).toLocaleString('en-US'))}` : budget);
+export const longDay = (date) => new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
