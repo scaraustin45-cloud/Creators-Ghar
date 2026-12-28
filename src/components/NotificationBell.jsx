@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { t } from '../lib/lang';
 import { ago, useAway } from '../lib/menu';
 
 // Booking news for the logged-in person. `onNews` runs whenever something new arrives.
@@ -42,16 +43,16 @@ export default function NotificationBell({ userId, onNews, onOpen, onChat }) {
 
   return (
     <div className="bell" ref={box}>
-      <button type="button" aria-expanded={open} aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} onClick={toggle}>
+      <button type="button" aria-expanded={open} aria-label={unread ? t('Notifications, {n} new', { n: unread }) : t('Notifications')} onClick={toggle}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7ZM10 20.5h4" /></svg>
         {unread > 0 && <b>{unread > 9 ? '9+' : unread}</b>}
       </button>
       {open && (
         <div className="bell-list">
-          <h3>Notifications</h3>
-          {!notes.length && <p>Nothing yet. You will see new offers, answers and messages here.</p>}
+          <h3>{t('Notifications')}</h3>
+          {!notes.length && <p>{t('Nothing yet. You will see new offers, answers and messages here.')}</p>}
           <ul>{notes.map((n) => (
-            <li key={n.id} data-fresh={!n.read_at || n.fresh || undefined}><button type="button" onClick={() => { setOpen(false); (n.booking_id && n.title.startsWith('New message from ') ? onChat : onOpen)(n.booking_id); }}><strong>{n.title}</strong><span>{n.body}</span><small>{ago(n.created_at)}</small></button></li>
+            <li key={n.id} data-fresh={!n.read_at || n.fresh || undefined}><button type="button" onClick={() => { setOpen(false); (n.booking_id && n.title.startsWith('New message from ') ? onChat : onOpen)(n.booking_id); }}><strong>{t(n.title)}</strong><span>{n.title.startsWith('New message from ') && !/^Sent a /.test(n.body) ? n.body : t(n.body)}</span><small>{ago(n.created_at)}</small></button></li>
           ))}</ul>
         </div>
       )}

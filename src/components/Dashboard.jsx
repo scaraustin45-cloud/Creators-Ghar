@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../lib/lang';
 import { longDay, money, otherIn } from '../lib/profile';
 import Face from './Face';
 
@@ -11,7 +12,7 @@ const myTurn = (b, me) => ({ pending: b.sender_id !== me, accepted: b.client_id 
 function Contact({ value }) {
   if (!value?.trim()) return null;
   const v = value.trim(), href = v.includes('@') ? `mailto:${v}` : /^[+\d][\d\s-]{5,}$/.test(v) ? `tel:${v.replace(/[^\d+]/g, '')}` : null;
-  return <div><dt>{v.includes('@') ? 'Email' : 'Contact'}</dt><dd>{href ? <a className="link" href={href}>{v}</a> : v}</dd></div>;
+  return <div><dt>{t(v.includes('@') ? 'Email' : 'Contact')}</dt><dd>{href ? <a className="link" href={href}>{v}</a> : v}</dd></div>;
 }
 
 function Booking({ b, me, people, job, unseen, onChat, onStatus, onPerson }) {
@@ -21,18 +22,18 @@ function Booking({ b, me, people, job, unseen, onChat, onStatus, onPerson }) {
   const act = async (next, rating) => { setBusy(true); setError(await onStatus(b.id, next, rating) || ''); setBusy(false); };
   const who = person ? <button type="button" className="name" onClick={() => onPerson(person)}>{name}</button> : name;
   const title = {
-    pending: sent ? (forJob ? <>You applied to work for {who}</> : <>You asked to hire {who}</>) : forJob ? <>{who} applied for your job</> : <>{who} wants to hire you</>,
-    accepted: hiring ? <>{who} is working for you</> : <>You are working for {who}</>,
-    delivered: hiring ? <>{who} finished the work</> : <>You delivered to {who}</>,
-    completed: <>Finished with {who}</>,
-    rejected: <>Did not go ahead with {who}</>,
+    pending: sent ? (forJob ? t('You applied to work for {who}', { who }) : t('You asked to hire {who}', { who })) : forJob ? t('{who} applied for your job', { who }) : t('{who} wants to hire you', { who }),
+    accepted: hiring ? t('{who} is working for you', { who }) : t('You are working for {who}', { who }),
+    delivered: hiring ? t('{who} finished the work', { who }) : t('You delivered to {who}', { who }),
+    completed: t('Finished with {who}', { who }),
+    rejected: t('Did not go ahead with {who}', { who }),
   }[status];
   const next = {
-    pending: sent ? `Waiting for ${name} to answer. We will tell you.` : 'Do you want to go ahead? Accept, or talk first.',
-    accepted: hiring ? 'We will tell you when the work is delivered.' : 'When the work is done, mark it delivered.',
-    delivered: hiring ? 'Happy with it? Give stars to finish.' : `Waiting for ${name} to check it and give stars.`,
-    completed: b.rating ? `${b.rating} out of 5 stars` : 'All done.',
-    rejected: 'This booking was turned down.',
+    pending: sent ? t('Waiting for {name} to answer. We will tell you.', { name }) : t('Do you want to go ahead? Accept, or talk first.'),
+    accepted: hiring ? t('We will tell you when the work is delivered.') : t('When the work is done, mark it delivered.'),
+    delivered: hiring ? t('Happy with it? Give stars to finish.') : t('Waiting for {name} to check it and give stars.', { name }),
+    completed: b.rating ? t('{n} out of 5 stars', { n: b.rating }) : t('All done.'),
+    rejected: t('This booking was turned down.'),
   }[status];
   return (
     <article id={`booking-${b.id}`} className="deal" data-turn={myTurn(b, me) || undefined}>
@@ -41,24 +42,24 @@ function Booking({ b, me, people, job, unseen, onChat, onStatus, onPerson }) {
         <div>
           <h3>{title}</h3>
           <p className="deal-next">{next}</p>
-          {b.project_details && <blockquote><small>{sent ? 'You wrote' : `${name} wrote`}</small>{b.project_details}</blockquote>}
+          {b.project_details && <blockquote><small>{sent ? t('You wrote') : t('{name} wrote', { name })}</small>{b.project_details}</blockquote>}
         </div>
       </div>
       <dl>
-        {job && <div><dt>Job</dt><dd>{job.title}</dd></div>}
-        <div><dt>Price</dt><dd>{money(b.offered_budget)}</dd></div>
-        <div><dt>Date</dt><dd>{b.proposed_date ? longDay(b.proposed_date) : 'Flexible'}</dd></div>
+        {job && <div><dt>{t('Job')}</dt><dd>{job.title}</dd></div>}
+        <div><dt>{t('Price')}</dt><dd>{money(b.offered_budget)}</dd></div>
+        <div><dt>{t('Date')}</dt><dd>{b.proposed_date ? longDay(b.proposed_date) : t('Flexible')}</dd></div>
         <Contact value={hiring ? b.freelancer_contact : b.client_contact} />
       </dl>
       <footer>
-        {status === 'rejected' ? <span /> : <ol aria-label={`Step ${DONE[status]} of 4: ${STEPS[DONE[status] - 1]}`}>{STEPS.map((s, i) => <li key={s} data-on={i < DONE[status] || undefined}>{s}</li>)}</ol>}
+        {status === 'rejected' ? <span /> : <ol aria-label={t('Step {n} of 4: {step}', { n: DONE[status], step: t(STEPS[DONE[status] - 1]) })}>{STEPS.map((s, i) => <li key={s} data-on={i < DONE[status] || undefined}>{t(s)}</li>)}</ol>}
         <span className="row">
-          <button className="btn ghost small" data-new={unseen > 0 || undefined} onClick={() => onChat(b.id)}>{status === 'rejected' ? 'See messages' : 'Message'}{unseen > 0 && `, ${unseen} new`}</button>
-          {status === 'pending' && !sent && <><button className="btn ghost small" disabled={busy} onClick={() => act('rejected')}>Reject</button><button className="btn small" disabled={busy} onClick={() => act('accepted')}>Accept</button></>}
-          {status === 'accepted' && !hiring && <button className="btn small" disabled={busy} onClick={() => act('delivered')}>Mark delivered</button>}
-          {status === 'delivered' && hiring && <span className="stars" role="group" aria-label="Complete and rate">{[1, 2, 3, 4, 5].map((n) => <button key={n} disabled={busy} aria-label={`Complete with ${n} star${n > 1 ? 's' : ''}`} onClick={() => act('completed', n)}>★</button>)}</span>}
+          <button className="btn ghost small" data-new={unseen > 0 || undefined} onClick={() => onChat(b.id)}>{status === 'rejected' ? t('See messages') : unseen > 0 ? t('Message, {n} new', { n: unseen }) : t('Message')}</button>
+          {status === 'pending' && !sent && <><button className="btn ghost small" disabled={busy} onClick={() => act('rejected')}>{t('Reject')}</button><button className="btn small" disabled={busy} onClick={() => act('accepted')}>{t('Accept')}</button></>}
+          {status === 'accepted' && !hiring && <button className="btn small" disabled={busy} onClick={() => act('delivered')}>{t('Mark delivered')}</button>}
+          {status === 'delivered' && hiring && <span className="stars" role="group" aria-label={t('Complete and rate')}>{[1, 2, 3, 4, 5].map((n) => <button key={n} disabled={busy} aria-label={n > 1 ? t('Complete with {n} stars', { n }) : t('Complete with 1 star')} onClick={() => act('completed', n)}>★</button>)}</span>}
         </span>
-        {error && <p role="alert" className="booking-error">{error}</p>}
+        {error && <p role="alert" className="booking-error">{t(error)}</p>}
       </footer>
     </article>
   );
@@ -68,29 +69,29 @@ function Booking({ b, me, people, job, unseen, onChat, onStatus, onPerson }) {
 export default function Dashboard({ user, profile, people, jobs, bookings, unseen, onChat, onStatus, onEdit, onPerson, onLogin, onJoin, onOpen, onLogout }) {
   if (!user) return (
     <div className="guest">
-      <p>Log in to see your bookings and answers, your messages and your profile.</p>
-      <div className="row"><button className="btn" onClick={onLogin}>Log in</button><button className="btn ghost" onClick={onJoin}>Create an account</button></div>
+      <p>{t('Log in to see your bookings and answers, your messages and your profile.')}</p>
+      <div className="row"><button className="btn" onClick={onLogin}>{t('Log in')}</button><button className="btn ghost" onClick={onJoin}>{t('Create an account')}</button></div>
     </div>
   );
   const mine = people[user.id], name = profile?.full_name || user.name, works = profile?.portfolio_urls?.length || 0;
   const ended = (b) => ['completed', 'rejected'].includes(stateOf(b));
   const groups = [
-    ['Your turn', bookings.filter((b) => myTurn(b, user.id))],
-    ['Waiting for them', bookings.filter((b) => !ended(b) && !myTurn(b, user.id))],
-    ['Finished', bookings.filter(ended)],
+    [t('Your turn'), bookings.filter((b) => myTurn(b, user.id))],
+    [t('Waiting for them'), bookings.filter((b) => !ended(b) && !myTurn(b, user.id))],
+    [t('Finished'), bookings.filter(ended)],
   ];
   return (
     <>
       <div className="me">
         <Face name={name} photo={profile?.avatar_url} />
-        <div><h3>{name}</h3><p>{profile ? [profile.primary_role, profile.city].filter(Boolean).join(', ') : 'Your profile is not finished, so nobody can find you yet.'}</p></div>
+        <div><h3>{name}</h3><p>{profile ? [t(profile.primary_role), t(profile.city)].filter(Boolean).join(', ') : t('Your profile is not finished, so nobody can find you yet.')}</p></div>
         <span className="row">
-          {profile && mine && <button className="btn small" onClick={() => onPerson(mine)}>{works ? 'My profile' : 'Add my work'}</button>}
-          <button className={`btn small${profile ? ' ghost' : ''}`} onClick={onEdit}>{profile ? 'Edit details' : 'Finish profile'}</button>
-          <button className="link only-phone" onClick={onLogout}>Log out</button>
+          {profile && mine && <button className="btn small" onClick={() => onPerson(mine)}>{works ? t('My profile') : t('Add my work')}</button>}
+          <button className={`btn small${profile ? ' ghost' : ''}`} onClick={onEdit}>{profile ? t('Edit details') : t('Finish profile')}</button>
+          <button className="link only-phone" onClick={onLogout}>{t('Log out')}</button>
         </span>
       </div>
-      {!bookings.length && <div className="guest"><p>No bookings yet. Send someone an offer or apply for a job, and it will show up here.</p><div className="row"><button className="btn small" onClick={() => onOpen('freelancers')}>Find a freelancer</button><button className="btn ghost small" onClick={() => onOpen('jobs')}>Find work</button></div></div>}
+      {!bookings.length && <div className="guest"><p>{t('No bookings yet. Send someone an offer or apply for a job, and it will show up here.')}</p><div className="row"><button className="btn small" onClick={() => onOpen('freelancers')}>{t('Find a freelancer')}</button><button className="btn ghost small" onClick={() => onOpen('jobs')}>{t('Find work')}</button></div></div>}
       {groups.map(([title, list]) => list.length > 0 && (
         <section key={title} className="deals" aria-label={title}>
           <h3 className="group">{title}<em>{list.length}</em></h3>

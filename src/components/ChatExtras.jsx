@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { t } from '../lib/lang';
 import { MAX_SECONDS, startRecording } from '../lib/chatFiles';
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export function Attachment({ message, url }) {
   const voice = message.attachment_kind === 'voice';
-  if (!url) return <p className="chat-text">{voice ? 'Voice message' : 'Photo'}, loading...</p>;
-  if (voice) return <div className="chat-voice"><audio controls preload="metadata" src={url} aria-label="Voice message" /><span>{clock(message.attachment_seconds || 0)}</span></div>;
-  return <a className="chat-photo" href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt="Open the photo" /></a>;
+  if (!url) return <p className="chat-text">{t(voice ? 'Voice message, loading...' : 'Photo, loading...')}</p>;
+  if (voice) return <div className="chat-voice"><audio controls preload="metadata" src={url} aria-label={t('Voice message')} /><span>{clock(message.attachment_seconds || 0)}</span></div>;
+  return <a className="chat-photo" href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={t('Open the photo')} /></a>;
 }
 
 // Record, listen back, then send or throw away.
@@ -49,10 +50,10 @@ export function VoiceRecorder({ onSend, onClose, onError }) {
   const send = async () => { setSending(true); if (!(await onSend(take))) setSending(false); };
   return (
     <div className="chat-recorder">
-      {take ? <audio controls src={take.link} aria-label="Listen to your recording" /> : <p role="status">{live ? <><i aria-hidden="true" />Recording {clock(seconds)}</> : 'Starting the microphone...'}</p>}
+      {take ? <audio controls src={take.link} aria-label={t('Listen to your recording')} /> : <p role="status">{live ? <><i aria-hidden="true" />{t('Recording {time}', { time: clock(seconds) })}</> : t('Starting the microphone...')}</p>}
       <span>
-        <button type="button" className="link" disabled={sending} onClick={() => (live ? recorder.current.cancel() : onClose())}>{take ? 'Delete' : 'Cancel'}</button>
-        {take ? <button type="button" className="btn small" disabled={sending} onClick={send}>{sending ? 'Sending' : 'Send'}</button> : <button type="button" className="btn small" disabled={!live} onClick={() => recorder.current.stop()}>Stop</button>}
+        <button type="button" className="link" disabled={sending} onClick={() => (live ? recorder.current.cancel() : onClose())}>{take ? t('Delete') : t('Cancel')}</button>
+        {take ? <button type="button" className="btn small" disabled={sending} onClick={send}>{sending ? t('Sending') : t('Send')}</button> : <button type="button" className="btn small" disabled={!live} onClick={() => recorder.current.stop()}>{t('Stop')}</button>}
       </span>
     </div>
   );
@@ -65,10 +66,10 @@ export function BlockForm({ other, onBlock, onBack }) {
   const block = async () => { setBusy(true); const failed = await onBlock(); if (failed) { setError(failed); setBusy(false); } };
   return (
     <div className="chat-report">
-      <h4>Block {other}?</h4>
-      <p>You will not be able to message or book each other. Offers still waiting between you are closed. Work you already agreed stays in your dashboard. They are not told that you blocked them.</p>
-      {error && <p role="alert" className="chat-error">{error}</p>}
-      <span><button type="button" className="btn small danger" disabled={busy} onClick={block}>{busy ? 'Blocking' : 'Yes, block'}</button><button type="button" className="link" onClick={onBack}>Back to chat</button></span>
+      <h4>{t('Block {name}?', { name: other })}</h4>
+      <p>{t('You will not be able to message or book each other. Offers still waiting between you are closed. Work you already agreed stays in your dashboard. They are not told that you blocked them.')}</p>
+      {error && <p role="alert" className="chat-error">{t(error)}</p>}
+      <span><button type="button" className="btn small danger" disabled={busy} onClick={block}>{busy ? t('Blocking') : t('Yes, block')}</button><button type="button" className="link" onClick={onBack}>{t('Back to chat')}</button></span>
     </div>
   );
 }
@@ -87,15 +88,15 @@ export function ReportForm({ bookingId, other, onBack, onBlock }) {
     if (failed) setError(failed.message || 'Your report was not sent. Try again.');
     setState(failed ? '' : 'sent');
   };
-  if (state === 'sent') return <div className="chat-report" role="status"><h4>Report sent</h4><p>Thank you. Creators Ghar will look at it. {other} is not told that you reported them.</p><span><button type="button" className="btn small" onClick={onBack}>Back to chat</button>{onBlock && <button type="button" className="link" onClick={onBlock}>Block them too</button>}</span></div>;
+  if (state === 'sent') return <div className="chat-report" role="status"><h4>{t('Report sent')}</h4><p>{t('Thank you. Creators Ghar will look at it. {name} is not told that you reported them.', { name: other })}</p><span><button type="button" className="btn small" onClick={onBack}>{t('Back to chat')}</button>{onBlock && <button type="button" className="link" onClick={onBlock}>{t('Block them too')}</button>}</span></div>;
   return (
     <form className="chat-report" onSubmit={send}>
-      <h4>Report {other}</h4>
-      <p>Creators Ghar will be able to read this chat to check what happened. {other} is not told.</p>
-      <fieldset><legend>What is wrong?</legend>{REASONS.map((r) => <label key={r}><input type="radio" name="reason" required checked={reason === r} onChange={() => setReason(r)} />{r}</label>)}</fieldset>
-      <label className="chat-details">Tell us more (optional)<textarea rows={3} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} /></label>
-      {error && <p role="alert" className="chat-error">{error}</p>}
-      <span><button className="btn small" disabled={state === 'sending'}>{state === 'sending' ? 'Sending' : 'Send report'}</button><button type="button" className="link" onClick={onBack}>Back to chat</button></span>
+      <h4>{t('Report {name}', { name: other })}</h4>
+      <p>{t('Creators Ghar will be able to read this chat to check what happened. {name} is not told.', { name: other })}</p>
+      <fieldset><legend>{t('What is wrong?')}</legend>{REASONS.map((r) => <label key={r}><input type="radio" name="reason" required checked={reason === r} onChange={() => setReason(r)} />{t(r)}</label>)}</fieldset>
+      <label className="chat-details">{t('Tell us more (optional)')}<textarea rows={3} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} /></label>
+      {error && <p role="alert" className="chat-error">{t(error)}</p>}
+      <span><button className="btn small" disabled={state === 'sending'}>{state === 'sending' ? t('Sending') : t('Send report')}</button><button type="button" className="link" onClick={onBack}>{t('Back to chat')}</button></span>
     </form>
   );
 }

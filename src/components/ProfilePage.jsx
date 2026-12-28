@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { uploadMedia } from '../lib/uploadMedia';
+import { t } from '../lib/lang';
 import { money, longDay, PROFILE_COLUMNS, today } from '../lib/profile';
 import { MAX_WORKS, videoLink, workOf } from '../lib/works';
 import { kindOf } from '../lib/kinds';
@@ -17,18 +18,18 @@ function Viewer({ works, at, name, onMove, onClose, onRemove }) {
   const onKey = (e) => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); };
   const remove = async () => { setBusy(true); await onRemove(work.url); setBusy(false); };
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label={`Work ${at + 1} of ${works.length} by ${name}`} onKeyDown={onKey} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={t('Work {n} of {all} by {name}', { n: at + 1, all: works.length, name })} onKeyDown={onKey} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {work.video
-        ? <iframe key={work.url} data-tall={work.tall || undefined} src={`https://www.youtube-nocookie.com/embed/${work.video}`} title={`Video by ${name}`} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
-        : <img key={work.url} src={work.url} alt={`Work ${at + 1} by ${name}`} />}
-      {works.length > 1 && <><button type="button" className="viewer-move" aria-label="Previous work" onClick={() => move(-1)}>‹</button><button type="button" className="viewer-move" aria-label="Next work" onClick={() => move(1)}>›</button></>}
-      <button type="button" className="round-close" autoFocus aria-label="Close this work" onClick={onClose}>✕</button>
+        ? <iframe key={work.url} data-tall={work.tall || undefined} src={`https://www.youtube-nocookie.com/embed/${work.video}`} title={t('Video by {name}', { name })} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
+        : <img key={work.url} src={work.url} alt={t('Work {n} by {name}', { n: at + 1, name })} />}
+      {works.length > 1 && <><button type="button" className="viewer-move" aria-label={t('Previous work')} onClick={() => move(-1)}>‹</button><button type="button" className="viewer-move" aria-label={t('Next work')} onClick={() => move(1)}>›</button></>}
+      <button type="button" className="round-close" autoFocus aria-label={t('Close this work')} onClick={onClose}>✕</button>
       <p>
-        <span>{at + 1} of {works.length}</span>
-        {work.video && <a className="link" href={work.url} target="_blank" rel="noopener noreferrer">Open on YouTube</a>}
+        <span>{t('{n} of {all}', { n: at + 1, all: works.length })}</span>
+        {work.video && <a className="link" href={work.url} target="_blank" rel="noopener noreferrer">{t('Open on YouTube')}</a>}
         {onRemove && (asking
-          ? <><button type="button" className="btn small danger" disabled={busy} onClick={remove}>{busy ? 'Removing' : 'Yes, remove it'}</button><button type="button" className="link" onClick={() => setAsking(false)}>Keep it</button></>
-          : <button type="button" className="link" onClick={() => setAsking(true)}>Remove</button>)}
+          ? <><button type="button" className="btn small danger" disabled={busy} onClick={remove}>{busy ? t('Removing') : t('Yes, remove it')}</button><button type="button" className="link" onClick={() => setAsking(false)}>{t('Keep it')}</button></>
+          : <button type="button" className="link" onClick={() => setAsking(true)}>{t('Remove')}</button>)}
       </p>
     </div>
   );
@@ -86,58 +87,58 @@ export default function ProfilePage({ person, isMe, jobs, chatWith, onClose, onH
   };
   const share = async () => {
     const url = `${window.location.origin}/#profile-${person.key}`;
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: `${person.name} on Creators Ghar`, url }).catch(() => {}); return; }
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: t('{name} on Creators Ghar', { name: person.name }), url }).catch(() => {}); return; }
     try { await navigator.clipboard.writeText(url); setShared('Link copied'); } catch { setShared(url); }
   };
 
   return (
     <div className="page" role="dialog" aria-modal="true" aria-labelledby="page-name">
       <div className="page-cover" aria-hidden="true"><img src={cover.thumb} alt="" data-video={cover.video ? true : undefined} /></div>
-      <button type="button" className="round-close" autoFocus aria-label="Close profile" onClick={onClose}>✕</button>
+      <button type="button" className="round-close" autoFocus aria-label={t('Close profile')} onClick={onClose}>✕</button>
       <div className="page-in">
         <header>
           <Face name={person.name} photo={person.avatarUrl} />
           <div>
             <h2 id="page-name">{person.name}</h2>
-            <p>{[person.role, person.location].filter(Boolean).join(', ')}{!person.isDbProfile && '. This is a sample profile.'}</p>
+            <p>{[t(person.role), t(person.location)].filter(Boolean).join(', ')}{!person.isDbProfile && `. ${t('This is a sample profile.')}`}</p>
           </div>
           <div className="row">
-            {isMe && <button type="button" className="btn ghost small" onClick={onEdit}>Edit details</button>}
-            {!isMe && !person.isCreator && person.userId && <button type="button" className="btn" onClick={() => onHire(person)}>Hire {person.name.split(' ')[0]}</button>}
-            {!isMe && chatWith && <button type="button" className="btn ghost" onClick={() => onMessage(chatWith)}>Message</button>}
-            {person.isDbProfile && <button type="button" className="btn ghost small" onClick={share}>{shared === 'Link copied' ? shared : 'Share profile'}</button>}
+            {isMe && <button type="button" className="btn ghost small" onClick={onEdit}>{t('Edit details')}</button>}
+            {!isMe && !person.isCreator && person.userId && <button type="button" className="btn" onClick={() => onHire(person)}>{t('Hire {name}', { name: person.name.split(' ')[0] })}</button>}
+            {!isMe && chatWith && <button type="button" className="btn ghost" onClick={() => onMessage(chatWith)}>{t('Message')}</button>}
+            {person.isDbProfile && <button type="button" className="btn ghost small" onClick={share}>{shared === 'Link copied' ? t(shared) : t('Share profile')}</button>}
           </div>
         </header>
-        {shared && shared !== 'Link copied' && <p className="page-note">Copy this link: {shared}</p>}
-        {!person.userId && <p className="page-note">{person.isDbProfile ? 'Not linked to an account yet, so they can’t be booked.' : 'You can look around, but samples can’t be booked.'}</p>}
-        {!person.isCreator && person.rate && <p className="page-rate"><span>Starting rate</span><strong>{money(person.rate)}</strong></p>}
-        {person.bio && <p className="page-bio">{person.bio}</p>}
-        {person.skills?.length > 0 && <p className="page-note">Good with {person.skills.join(', ')}.</p>}
+        {shared && shared !== 'Link copied' && <p className="page-note">{t('Copy this link: {link}', { link: shared })}</p>}
+        {!person.userId && <p className="page-note">{person.isDbProfile ? t('Not linked to an account yet, so they can’t be booked.') : t('You can look around, but samples can’t be booked.')}</p>}
+        {!person.isCreator && person.rate && <p className="page-rate"><span>{t('Starting rate')}</span><strong>{money(person.rate)}</strong></p>}
+        {person.bio && <p className="page-bio">{t(person.bio)}</p>}
+        {person.skills?.length > 0 && <p className="page-note">{t('Good with {skills}.', { skills: person.skills.join(', ') })}</p>}
 
-        <section aria-label="Work">
+        <section aria-label={t('Work')}>
           <div className="page-head">
-            <h3>{isMe ? 'My work' : 'Work'}{works.length > 0 && <em>{works.length}</em>}</h3>
+            <h3>{isMe ? t('My work') : t('Work')}{works.length > 0 && <em>{works.length}</em>}</h3>
             {isMe && <span className="row">
               <input ref={picker} type="file" accept="image/*" multiple hidden onChange={add} />
-              <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => picker.current.click()}>{busy || 'Add photos'}</button>
-              <button type="button" className="btn ghost small" disabled={Boolean(busy)} aria-expanded={link !== null} onClick={() => { setError(''); setLink(link === null ? '' : null); }}>Add a YouTube video</button>
+              <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => picker.current.click()}>{t(busy) || t('Add photos')}</button>
+              <button type="button" className="btn ghost small" disabled={Boolean(busy)} aria-expanded={link !== null} onClick={() => { setError(''); setLink(link === null ? '' : null); }}>{t('Add a YouTube video')}</button>
             </span>}
           </div>
-          {link !== null && isMe && <form className="page-link" onSubmit={addVideo}><label>YouTube link<input autoFocus required value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtu.be/..." /></label><button className="btn small" disabled={Boolean(busy)}>Add video</button></form>}
-          {error && <p role="alert" className="page-error">{error}</p>}
+          {link !== null && isMe && <form className="page-link" onSubmit={addVideo}><label>{t('YouTube link')}<input autoFocus required value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtu.be/..." /></label><button className="btn small" disabled={Boolean(busy)}>{t('Add video')}</button></form>}
+          {error && <p role="alert" className="page-error">{t(error)}</p>}
           {works.length > 0 ? (
             <ul className="page-works">{works.map((w, i) => (
-              <li key={`${w.url}-${i}`}><button type="button" aria-label={`Open ${w.video ? 'video' : 'photo'} ${i + 1}`} onClick={() => setViewing(i)}><img src={w.thumb} alt="" loading="lazy" decoding="async" data-video={w.video ? true : undefined} />{w.video && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>}</button></li>
+              <li key={`${w.url}-${i}`}><button type="button" aria-label={t(w.video ? 'Open video {n}' : 'Open photo {n}', { n: i + 1 })} onClick={() => setViewing(i)}><img src={w.thumb} alt="" loading="lazy" decoding="async" data-video={w.video ? true : undefined} />{w.video && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>}</button></li>
             ))}</ul>
-          ) : <p className="page-empty">{isMe ? 'Nothing here yet. Add your best photos, designs or videos so people can see what you do.' : `${person.name} has not added any work yet.`}</p>}
+          ) : <p className="page-empty">{isMe ? t('Nothing here yet. Add your best photos, designs or videos so people can see what you do.') : t('{name} has not added any work yet.', { name: person.name })}</p>}
         </section>
 
         {person.isCreator && (open.length > 0 || !isMe) && (
-          <section aria-label="Open jobs">
-            <div className="page-head"><h3>Open jobs{open.length > 0 && <em>{open.length}</em>}</h3></div>
+          <section aria-label={t('Open jobs')}>
+            <div className="page-head"><h3>{t('Open jobs')}{open.length > 0 && <em>{open.length}</em>}</h3></div>
             {open.length ? <ul className="page-jobs">{open.map((j) => (
-              <li key={j.id}><div><b>{j.title}</b><span>{j.tag}, {j.shootDate ? longDay(j.shootDate) : 'flexible date'}</span></div><strong>{j.budget}</strong>{!isMe && <button type="button" className="btn small" onClick={() => onApply(j)}>Apply</button>}</li>
-            ))}</ul> : <p className="page-empty">No open jobs right now.</p>}
+              <li key={j.id}><div><b>{j.title}</b><span>{t(j.tag)}, {j.shootDate ? longDay(j.shootDate) : t('flexible date')}</span></div><strong>{money(j.budget)}</strong>{!isMe && <button type="button" className="btn small" onClick={() => onApply(j)}>{t('Apply')}</button>}</li>
+            ))}</ul> : <p className="page-empty">{t('No open jobs right now.')}</p>}
           </section>
         )}
       </div>

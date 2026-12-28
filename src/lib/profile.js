@@ -1,3 +1,4 @@
+import { localPrice, showDate, t } from './lang';
 import { supabase } from './supabaseClient';
 
 export const ROLES = ['Video Editing (Premiere / DaVinci)', 'YouTube Thumbnail & Graphic Design', 'Cameraman / Drone Operator', 'Scriptwriting & Content Strategy', 'Web & App Development', 'YouTube Creator / Brand'];
@@ -43,8 +44,8 @@ export function otherIn(booking, me, people) {
   const hiring = booking.client_id === me;
   const id = hiring ? booking.freelancer_id : booking.client_id;
   const person = people[id];
-  return { id, hiring, person, name: person?.name || cleanName(hiring ? booking.freelancer_name : booking.client_name), photo: person?.avatarUrl, role: person && [person.role, person.location].filter(Boolean).join(', ') };
+  return { id, hiring, person, name: person?.name || cleanName(hiring ? booking.freelancer_name : booking.client_name), photo: person?.avatarUrl, role: person && [t(person.role), t(person.location)].filter(Boolean).join(', ') };
 }
 
-export const money = (budget) => (/^\d[\d,.\s-]*$/.test(budget || '') ? `NPR ${budget.trim().replace(/^\d{4,}$/, (n) => Number(n).toLocaleString('en-US'))}` : budget);
-export const longDay = (date) => new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+export const money = (budget) => localPrice(/^\d[\d,.\s-]*$/.test(budget || '') ? `NPR ${budget.trim().replace(/^\d{4,}$/, (n) => Number(n).toLocaleString('en-US'))}` : budget);
+export const longDay = (date) => showDate(new Date(`${date}T00:00:00`));

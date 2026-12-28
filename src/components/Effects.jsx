@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { isNepali } from '../lib/lang';
+import { isLight } from '../house/power';
 import { onPhone } from '../lib/place';
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n) => Math.min(1, Math.max(0, n));
 
 export const Split = ({ text }) => text.split(' ').map((word, i) => (
-  <span key={i} aria-hidden="true"><span className="word">{[...word].map((ch, j) => <span key={j} className="ch">{ch}</span>)}</span> </span>
+  <span key={i} aria-hidden="true"><span className="word">{isNepali() ? word : [...word].map((ch, j) => <span key={j} className="ch">{ch}</span>)}</span> </span>
 ));
 
 export function CursorFX() {
   const ring = useRef(null);
   useEffect(() => {
-    if (calm() || !window.matchMedia('(pointer: fine)').matches) return;
+    if (calm() || isLight() || !window.matchMedia('(pointer: fine)').matches) return;
     let x = -100, y = -100, rx = x, ry = y, frame, held;
     const move = (e) => {
       x = e.clientX; y = e.clientY;
@@ -27,7 +29,7 @@ export function CursorFX() {
         ch.style.color = near > 0.45 ? 'var(--lime)' : '';
       });
     };
-    const tick = () => { rx += (x - rx) * 0.16; ry += (y - ry) * 0.16; if (ring.current) ring.current.style.transform = `translate(${rx}px, ${ry}px)`; frame = requestAnimationFrame(tick); };
+    const tick = () => { if (isLight()) return; rx += (x - rx) * 0.16; ry += (y - ry) * 0.16; if (ring.current) ring.current.style.transform = `translate(${rx}px, ${ry}px)`; frame = requestAnimationFrame(tick); };
     window.addEventListener('pointermove', move);
     tick();
     return () => { window.removeEventListener('pointermove', move); cancelAnimationFrame(frame); };
@@ -36,13 +38,13 @@ export function CursorFX() {
 }
 
 // Text leaves the house and settles into place as you scroll to "How it works".
-export const Fly = ({ text, letters }) => (letters ? [...text] : text.split(' ')).map((part, i) => (
-  <span key={i} aria-hidden="true"><span className="fly">{part === ' ' ? '\u00a0' : part}</span>{letters ? '' : ' '}</span>
+export const Fly = ({ text, letters }) => (letters && !isNepali() ? [...text] : text.split(' ')).map((part, i) => (
+  <span key={i} aria-hidden="true"><span className="fly">{part === ' ' ? '\u00a0' : part}</span>{letters && !isNepali() ? '' : ' '}</span>
 ));
 
 export function useFlyIn() {
   useEffect(() => {
-    if (calm() || onPhone()) return; // on a phone the words simply stay put
+    if (calm() || onPhone() || isLight()) return; // on a phone the words simply stay put
     let spots = [], end = 1, start = 0, shown = -1;
     const update = () => {
       const at = clamp((window.scrollY - start) / (end - start));

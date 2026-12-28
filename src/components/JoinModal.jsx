@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { t } from '../lib/lang';
 import { ensureProfile, ROLES } from '../lib/profile';
 import { useScreen } from '../lib/screen';
 import './JoinModal.css';
@@ -118,44 +119,44 @@ export default function JoinModal({ role, submitted, notice, onSwitch, onClose, 
         {PHOTOS.map((p) => <img key={p} src={`/welcome/${p}.webp`} alt="" fetchPriority={p === photo ? 'high' : 'low'} data-on={p === photo || undefined} data-photo={p} />)}
         <p className="brand">Creators <b>Ghar</b></p>
       </div>
-      <button type="button" className="auth-close" aria-label="Close" onClick={onClose}>✕</button>
+      <button type="button" className="auth-close" aria-label={t('Close')} onClick={onClose}>✕</button>
       <div className="auth-side">
         {checkEmail || submitted ? (
           <div className="auth-form" role="status">
-            <h2 id="auth-title">{checkEmail ? 'Check your email.' : 'You are in.'}</h2>
-            {checkEmail === 'reset' ? <p>If <b>{form.email.trim()}</b> has an account, a link is on its way. Open it on this device to choose a new password.</p> : checkEmail ? <p>We sent a link to <b>{form.email.trim()}</b>. Open it to finish. Your profile goes live as soon as you confirm, then you can add your photos.</p> : <p>Your profile is now live on Creators Ghar.</p>}
-            <button type="button" className="btn" onClick={onClose}>{checkEmail ? 'Got it' : 'Continue'}</button>
-            {checkEmail && <p className="auth-foot">Nothing there? <button type="button" onClick={resend}>Send the email again</button></p>}
-            {resent && <p role="status" className="auth-foot">{resent}</p>}
+            <h2 id="auth-title">{checkEmail ? t('Check your email.') : t('You are in.')}</h2>
+            {checkEmail === 'reset' ? <p>{t('If {email} has an account, a link is on its way. Open it on this device to choose a new password.', { email: <b>{form.email.trim()}</b> })}</p> : checkEmail ? <p>{t('We sent a link to {email}. Open it to finish. Your profile goes live as soon as you confirm, then you can add your photos.', { email: <b>{form.email.trim()}</b> })}</p> : <p>{t('Your profile is now live on Creators Ghar.')}</p>}
+            <button type="button" className="btn" onClick={onClose}>{checkEmail ? t('Got it') : t('Continue')}</button>
+            {checkEmail && <p className="auth-foot">{t('Nothing there?')} <button type="button" onClick={resend}>{t('Send the email again')}</button></p>}
+            {resent && <p role="status" className="auth-foot">{t(resent)}</p>}
           </div>
         ) : (
           <form key={joining ? 'join' : role} className="auth-form" onSubmit={submit}>
-            <h2 id="auth-title">{view.title}</h2>
-            <p>{(!forgot && !reset && notice) || view.line}</p>
+            <h2 id="auth-title">{t(view.title)}</h2>
+            <p>{t((!forgot && !reset && notice) || view.line)}</p>
             {joining && (
-              <div className="auth-roles" role="group" aria-label="Join as">
-                {['Creator', 'Freelancer'].map((r) => <button key={r} type="button" aria-pressed={role === r} onClick={() => change(r)}>{r}</button>)}
+              <div className="auth-roles" role="group" aria-label={t('Join as')}>
+                {['Creator', 'Freelancer'].map((r) => <button key={r} type="button" aria-pressed={role === r} onClick={() => change(r)}>{t(r)}</button>)}
               </div>
             )}
-            {joining && <Field label={role === 'Creator' ? 'Your name or channel name' : 'Full name'}><input ref={first} required maxLength={80} autoComplete="name" name="name" value={form.name} onChange={set('name')} /></Field>}
-            {!reset && <Field label="Email"><input ref={joining ? undefined : first} type="email" required autoComplete="email" name="email" value={form.email} onChange={set('email')} /></Field>}
+            {joining && <Field label={role === 'Creator' ? t('Your name or channel name') : t('Full name')}><input ref={first} required maxLength={80} autoComplete="name" name="name" value={form.name} onChange={set('name')} /></Field>}
+            {!reset && <Field label={t('Email')}><input ref={joining ? undefined : first} type="email" required autoComplete="email" name="email" value={form.email} onChange={set('email')} /></Field>}
             {!forgot && <div className="auth-secret">
-              <Field label={reset ? 'New password' : 'Password'}><input ref={reset ? first : undefined} type={show ? 'text' : 'password'} required minLength={login ? undefined : 8} autoComplete={login ? 'current-password' : 'new-password'} name="password" placeholder={login ? '' : 'At least 8 characters'} value={form.password} onChange={set('password')} /></Field>
-              <button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+              <Field label={reset ? t('New password') : t('Password')}><input ref={reset ? first : undefined} type={show ? 'text' : 'password'} required minLength={login ? undefined : 8} autoComplete={login ? 'current-password' : 'new-password'} name="password" placeholder={login ? '' : t('At least 8 characters')} value={form.password} onChange={set('password')} /></Field>
+              <button type="button" aria-label={show ? t('Hide password') : t('Show password')} onClick={() => setShow(!show)}>{show ? t('Hide') : t('Show')}</button>
             </div>}
-            {login && <p className="auth-lost"><button type="button" onClick={() => change('Forgot')}>Forgot password?</button></p>}
-            {role === 'Freelancer' && <Field label="What do you do?"><select value={form.skill} onChange={set('skill')}>{ROLES.filter((r) => r !== CREATOR_ROLE).map((r) => <option key={r}>{r}</option>)}</select></Field>}
+            {login && <p className="auth-lost"><button type="button" onClick={() => change('Forgot')}>{t('Forgot password?')}</button></p>}
+            {role === 'Freelancer' && <Field label={t('What do you do?')}><select value={form.skill} onChange={set('skill')}>{ROLES.filter((r) => r !== CREATOR_ROLE).map((r) => <option key={r} value={r}>{t(r)}</option>)}</select></Field>}
             {joining && (
               <div className="auth-pair">
-                <Field label="City"><input required maxLength={60} value={form.city} onChange={set('city')} /></Field>
-                {role === 'Freelancer' && <Field label="Your rate (optional)"><input maxLength={60} placeholder="NPR 3,500 / day" value={form.rate} onChange={set('rate')} /></Field>}
+                <Field label={t('City')}><input required maxLength={60} value={form.city} onChange={set('city')} /></Field>
+                {role === 'Freelancer' && <Field label={t('Your rate (optional)')}><input maxLength={60} placeholder="NPR 3,500 / day" value={form.rate} onChange={set('rate')} /></Field>}
               </div>
             )}
-            {error && <p role="alert" className="auth-error">{error}</p>}
-            <button className="btn" disabled={saving || opened}>{opened ? 'Come in' : (view.button || JOIN)[saving ? 1 : 0]}</button>
-            {unconfirmed && <p className="auth-foot"><button type="button" onClick={resend}>Send the confirmation email again</button></p>}
-            {resent && <p role="status" className="auth-foot">{resent}</p>}
-            {!reset && <p className="auth-foot">{forgot ? <button type="button" onClick={() => change('Login')}>Back to log in</button> : login ? <>New here? <button type="button" onClick={() => change('Creator')}>Join as a creator</button> or <button type="button" onClick={() => change('Freelancer')}>as a freelancer</button></> : <>Already have an account? <button type="button" onClick={() => change('Login')}>Log in</button></>}</p>}
+            {error && <p role="alert" className="auth-error">{t(error)}</p>}
+            <button className="btn" disabled={saving || opened}>{opened ? t('Come in') : t((view.button || JOIN)[saving ? 1 : 0])}</button>
+            {unconfirmed && <p className="auth-foot"><button type="button" onClick={resend}>{t('Send the confirmation email again')}</button></p>}
+            {resent && <p role="status" className="auth-foot">{t(resent)}</p>}
+            {!reset && <p className="auth-foot">{forgot ? <button type="button" onClick={() => change('Login')}>{t('Back to log in')}</button> : login ? t('New here? {creator} or {freelancer}', { creator: <button type="button" onClick={() => change('Creator')}>{t('Join as a creator')}</button>, freelancer: <button type="button" onClick={() => change('Freelancer')}>{t('as a freelancer')}</button> }) : t('Already have an account? {login}', { login: <button type="button" onClick={() => change('Login')}>{t('Log in')}</button> })}</p>}
           </form>
         )}
       </div>

@@ -9,6 +9,7 @@ import { fallOff, softBlob, setPhotos, windowGlow } from './screens';
 import { createSky } from './sky';
 import { DOOR, LENGTH, sample } from './timeline';
 
+
 const SKY_SEEN = 2.3; // how far into the walk the open sky is still in view
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -19,7 +20,8 @@ const LIGHTS = [
   { key: [-1.2, 9.2, -5.6, 21, '#ffcf98'], a: [2.2, 9.1, -3.6, 5, '#ffd7a8'], b: [4.0, 9.4, -8.4, 11, '#ffe0bd'], spot: [-1.2, 10, -7.0, -1.2, 7.9, -9.2] },
 ];
 
-export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, calm }) {
+export function createHouse(canvas, { onProgress, onReady, onMove, onWait, onSlow, low, calm }) {
+  const born = performance.now();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const top = Math.min(window.devicePixelRatio || 1, low ? 1.5 : 1.75);
   let ratio = top;
@@ -253,15 +255,31 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     porch.intensity = floor ? 0 : 11;
   };
 
+  // Draws the garden a few times and waits for the graphics chip to finish, before any room is downloaded.
+  const canKeepUp = () => {
+    const gl = renderer.getContext(), pixel = new Uint8Array(4);
+    let best = Infinity;
+    for (let i = 0; i < 4; i++) { // the first go also prepares the materials
+      const start = performance.now();
+      draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      const took = performance.now() - start;
+      if (i) best = Math.min(best, took);
+      if (i && took > 200) break;
+    }
+    return best < 26;
+  };
+
   // ---------- loop: draws only while something changes ----------
   const finest = Math.min(window.devicePixelRatio || 1, low ? 2.5 : 2);
   let rest = 0, sharp = false, turned = 0, pace = 0;
-  let raf = 0, last = 0, active = true, spent = 0, frames = 0, before = 0, settled = false;
+  let raf = 0, last = 0, active = true, spent = 0, frames = 0, before = 0, settled = false, slow = 0;
   // Trades sharpness for smoothness, and gives it back if sharpness was not the problem.
   const tune = (dt) => {
     spent += dt; frames++;
     if (frames < 24) return;
     const mean = spent / frames; spent = frames = 0;
+    slow = mean > 0.034 ? slow + 1 : 0; // under 30 pictures a second, three times in a row
+    if (slow > 2) { slow = -999; if (onSlow()) return; }
     if (settled) return;
     const set_ = (r) => { ratio = r; renderer.setPixelRatio(r); };
     if (before && mean > before * 0.93) { set_(Math.min(top, ratio / 0.82)); settled = true; return; }
@@ -316,6 +334,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     await renderer.compileAsync(outdoor, camera).catch(() => {});
     if (dead) return;
     moon.shadow.needsUpdate = true; resize(); place(now, 0); draw(); sky.draw(camera, 0);
+    if ((built > (low ? 850 : 1100) || !canKeepUp()) && onSlow()) return; // the visitor gets pictures instead, and no room is downloaded
     ready = true; dirty = true; onReady();
     const [shots, mark] = await Promise.all([photos, logo, lettering]);
     if (dead) return;
@@ -323,6 +342,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     await pause(); await furnish(0, furnishGround); await furnish(1, furnishStudio); await furnish(2, furnishAttic);
   })().catch((e) => { if (!dead) onReady(e); });
 
+  const built = performance.now() - born; // how long this processor needed to put the house together
   raf = requestAnimationFrame(loop);
   return {
     go: (t) => { target = Math.min(LENGTH, Math.max(0, t)); },
@@ -333,7 +353,7 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, low, 
     dispose: () => {
       dead = true; cancelAnimationFrame(raf); watch.disconnect(); seen.disconnect();
       [indoor, outdoor].forEach((scene) => scene.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { if (!m) return; Object.values(m).forEach((v) => v?.isTexture && v.dispose()); m.dispose(); }); }));
-      pmrem.dispose(); renderer.dispose(); sky.dispose();
+      pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss(); sky.dispose();
     },
   };
 }

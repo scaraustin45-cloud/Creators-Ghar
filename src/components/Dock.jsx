@@ -1,3 +1,4 @@
+import { t } from '../lib/lang';
 import Face from './Face';
 
 const ICONS = {
@@ -11,9 +12,9 @@ const Icon = ({ name }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={
 
 // The phone menu along the bottom of the screen.
 export default function Dock({ here, me, onHome, onOpen, onPost }) {
-  const item = (key, label, act) => <button type="button" key={key} aria-current={here === key ? 'page' : undefined} onClick={act}>{key === 'bookings' && me ? <Face name={me.name} photo={me.photo} /> : <Icon name={key} />}<span>{label}</span></button>;
+  const item = (key, label, act) => <button type="button" key={key} aria-current={here === key ? 'page' : undefined} onClick={act}>{key === 'bookings' && me ? <Face name={me.name} photo={me.photo} /> : <Icon name={key} />}<span>{t(label)}</span></button>;
   return (
-    <nav className="dock" aria-label="Menu">
+    <nav className="dock" aria-label={t('Menu')}>
       {item('home', 'Home', onHome)}
       {item('freelancers', 'Talent', () => onOpen('freelancers'))}
       {item('post', 'Post job', onPost)}

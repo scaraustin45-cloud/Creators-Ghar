@@ -1,4 +1,5 @@
 import { kindOf } from '../lib/kinds';
+import { t } from '../lib/lang';
 import { money } from '../lib/profile';
 import { workOf } from '../lib/works';
 
@@ -21,10 +22,10 @@ export default function Talent({ people, onView }) {
         <article key={c.id} onClick={() => onView(c)}>
           <div className="person-room"><img src={cover} alt="" loading="lazy" decoding="async" style={{ '--zoom': zoom, transformOrigin: focus }} /></div>
           <span className="person-face">{c.avatarUrl ? <img src={c.avatarUrl} alt="" loading="lazy" decoding="async" /> : <span className="face">{c.name?.[0]?.toUpperCase()}</span>}</span>
-          <h3>{c.name}{!c.isDbProfile && <em>Sample</em>}</h3>
-          <p>{c.role}<br />{c.location}</p>
+          <h3>{c.name}{!c.isDbProfile && <em>{t('Sample')}</em>}</h3>
+          <p>{t(c.role)}<br />{t(c.location)}</p>
           <strong>{money(c.rate)}</strong>
-          <button type="button" className="btn ghost small">See profile</button>
+          <button type="button" className="btn ghost small">{t('See profile')}</button>
         </article>
       ))}
     </div>

@@ -1,0 +1,16 @@
+/* Choosing a language, and how Nepali letters sit on the page. */
+.lang-back { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(5, 7, 11, .8); }
+.lang { display: grid; gap: 12px; width: min(380px, 100%); padding: 32px 28px 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--ink-2); color: var(--bone); text-align: center; outline: none; }
+.cg .lang:focus-visible { outline: none; } .cg .lang h2 { font: 400 2.1rem/1.4 'Rozha One', 'Nirmala UI', 'Noto Serif Devanagari', serif; } .lang p { margin: -6px 0 10px; font-size: 1.15rem; } .lang .btn { min-height: 56px; font-size: 1.2rem; } .lang small { margin-top: 6px; color: var(--mute); font-size: .92rem; line-height: 1.6; } .lang small span { display: block; }
+.lang-switch { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--bone); font-size: 1rem; white-space: nowrap; transition: color .2s; } .lang-switch:hover { color: var(--lamp); } .lang-switch[lang='ne'] { font-family: 'Nirmala UI', 'Noto Sans Devanagari', Mukta, sans-serif; }
+
+/* Nepali letters hang from a line and carry marks above and below, so they need more height. */
+html[lang='ne'] .cg { font-family: 'Hanken Grotesk', Mukta, 'Nirmala UI', 'Noto Sans Devanagari', sans-serif; }
+html[lang='ne'] .cg :is(h1, h2) { font-family: Gloock, 'Rozha One', 'Nirmala UI', serif; line-height: 1.32; letter-spacing: 0; } html[lang='ne'] .cg h3 { line-height: 1.45; letter-spacing: 0; }
+html[lang='ne'] .cg :is(.people strong, .job-info strong, .chat-offer strong, .page-rate strong, .page-jobs strong, .me h3, .how li::before) { font-family: Gloock, 'Rozha One', 'Nirmala UI', serif; line-height: 1.4; }
+html[lang='ne'] .cg h2 { font-size: clamp(2rem, 4vw, 3.4rem); } html[lang='ne'] .cg .hero-copy h1 { font-size: clamp(2.6rem, 4.1vw, 4.7rem); line-height: 1.28; } html[lang='ne'] .cg .walk-caption h2 { font-size: clamp(2rem, 4vw, 3.7rem); } html[lang='ne'] .cg .cta h2 { max-width: 17ch; font-size: clamp(2.3rem, 5vw, 4.4rem); }
+html[lang='ne'] .cg .btn { line-height: 1.35; }
+@media (max-width: 900px) { html[lang='ne'] .cg .hero-copy h1 { font-size: clamp(1.75rem, 7.8vw, 3.6rem); } html[lang='ne'] .cg .head h2 { font-size: 1.95rem; } html[lang='ne'] .cg .cta h2 { font-size: 2rem; } .dock button { white-space: nowrap; } .bar .actions { gap: 6px; } }
+@media (max-width: 900px) and (max-aspect-ratio: 1/1) and (max-height: 720px) { html[lang='ne'] .cg .hero-copy h1 { font-size: 1.6rem; } html[lang='ne'] .cg .walk-caption h2 { font-size: 1.75rem; } }
+@media (max-width: 900px) and (max-height: 520px) { html[lang='ne'] .cg .hero-copy h1 { font-size: 1.45rem; } }
+@media (max-width: 420px) { html[lang='ne'] .deal ol { flex-wrap: nowrap; justify-content: space-between; gap: 0 10px; width: 100%; font-size: .84rem; } html[lang='ne'] .deal li { gap: 5px; white-space: nowrap; } html[lang='ne'] .deal li + li::before { margin-left: 0; } html[lang='ne'] .deal li::after { display: none; } }

@@ -3,6 +3,8 @@ import { CREATORS, LIVE_GIGS } from './data/marketplaceData';
 import { HireModal, PostJobModal } from './components/Modals';
 import JoinModal from './components/JoinModal';
 import { emailLink, supabase } from './lib/supabaseClient';
+import { useLang } from './lib/lang';
+import { LanguagePopup } from './components/Language';
 import { usePlace } from './lib/place';
 import { cleanName, ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
@@ -11,6 +13,8 @@ import Home from './components/Home';
 import Chat from './components/Chat';
 import './redesign.css';
 import './phone.css';
+import './light.css';
+import './language.css';
 const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
 
 // The profiles table has no category column, so derive it from the chosen role.
@@ -27,6 +31,7 @@ const personInAddress = () => /^#profile-([\w-]+)$/.exec(window.location.hash)?.
 const SAMPLES = CREATORS.map((c) => ({ ...c, key: `sample-${c.id}` }));
 
 export default function App() {
+  useLang(); // draws everything again when the language changes
   const place = usePlace();
   const [personKey, setPersonKey] = useState(personInAddress);
   const openedHere = useRef(false);
@@ -312,6 +317,8 @@ export default function App() {
           }}
         />
       )}
+
+      <LanguagePopup />
 
       {joinModalRole && (
         <JoinModal

@@ -1,3 +1,5 @@
+import { t } from '../lib/lang';
+
 // A camera iris that opens for creators; a signature that writes itself for freelancers.
 const Iris = () => (
   <svg viewBox="0 0 48 48" className="iris" aria-hidden="true">
@@ -24,7 +26,7 @@ export default function JoinButton({ role, line, onClick }) {
   return (
     <button type="button" className={`join ${creator ? 'join-main' : ''}`} onClick={onClick}>
       <i>{creator ? <Iris /> : <Signature />}</i>
-      <span><b>{creator ? 'I want to hire' : 'I want work'}</b><small>{line}</small></span>
+      <span><b>{t(creator ? 'I want to hire' : 'I want work')}</b><small>{line}</small></span>
     </button>
   );
 }
