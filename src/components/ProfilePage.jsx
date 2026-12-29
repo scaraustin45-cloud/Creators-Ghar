@@ -7,6 +7,7 @@ import { MAX_WORKS, videoLink, workOf } from '../lib/works';
 import { kindOf } from '../lib/kinds';
 import { useScreen } from '../lib/screen';
 import Face from './Face';
+import Stars from './Stars';
 import './ProfilePage.css';
 
 // One work, large. Arrow keys and buttons go to the next one.
@@ -36,7 +37,7 @@ function Viewer({ works, at, name, onMove, onClose, onRemove }) {
 }
 
 // Someone's own page: who they are, all their work, and the jobs they have open.
-export default function ProfilePage({ person, isMe, jobs, chatWith, onClose, onHire, onMessage, onEdit, onApply, onSaved }) {
+export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClose, onHire, onMessage, onEdit, onApply, onSaved }) {
   const [viewing, setViewing] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -101,6 +102,7 @@ export default function ProfilePage({ person, isMe, jobs, chatWith, onClose, onH
           <div>
             <h2 id="page-name">{person.name}</h2>
             <p>{[t(person.role), t(person.location)].filter(Boolean).join(', ')}{!person.isDbProfile && `. ${t('This is a sample profile.')}`}</p>
+            <Stars rated={rated} long />
           </div>
           <div className="row">
             {isMe && <button type="button" className="btn ghost small" onClick={onEdit}>{t('Edit details')}</button>}

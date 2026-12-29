@@ -28,7 +28,7 @@ const HOW = [
   ['For freelancers', 'I want work', ['Create your profile and add your work', 'Apply for jobs you like', 'Agree on the price and date in chat', 'Deliver, and the creator pays you']],
 ];
 
-export default function Home({ user, people, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, place, onOpen, onStatus, onApply }) {
+export default function Home({ user, people, stars, onInfo, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, place, onOpen, onStatus, onApply }) {
   useFlyIn();
   const { tab, home, goHome, toMarket } = place;
   const [cat, setCat] = useState(null);
@@ -85,7 +85,7 @@ export default function Home({ user, people, freshJob, onPerson, onLogout, onJoi
           {tab === 'freelancers' && (<>
             <div className="kinds" role="group" aria-label={t('Skill')}><button type="button" aria-pressed={cat === null} onClick={() => setCat(null)}>{t('Everyone')}</button>{CATS.map(([name], i) => (cat === i || inCraft(i).length > 0) && <button key={name} type="button" aria-pressed={cat === i} onClick={() => setCat(i)}>{t(name)}</button>)}</div>
             {!talent.length && <p className="empty">{t('No one is listed in this craft yet.')} <button className="link" onClick={() => onJoin('Freelancer')}>{t('Create the first profile')}</button></p>}
-            <Talent people={talent} onView={onPerson} />
+            <Talent people={talent} stars={stars} onView={onPerson} />
           </>)}
 
           {tab === 'jobs' && <Jobs key={freshJob?.at} jobs={jobs} me={user?.id} people={people} fresh={freshJob} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
@@ -106,6 +106,7 @@ export default function Home({ user, people, freshJob, onPerson, onLogout, onJoi
         <div className="wrap prefs">
           <div role="group" aria-label={t('Language')}><span>{t('Language')}</span><button type="button" lang="ne" aria-pressed={isNepali()} onClick={() => setLang('ne').catch(() => {})}>नेपाली</button><button type="button" lang="en" aria-pressed={!isNepali()} onClick={() => setLang('en')}>English</button></div>
           <div role="group" aria-label={t('House')}><span>{t('House')}</span>{[['3d', 'Live 3D'], ['pictures', 'Pictures, faster']].map(([kind, label]) => <button key={kind} type="button" aria-pressed={isLight() === (kind === 'pictures')} onClick={() => pickHouse(kind)}>{t(label)}</button>)}</div>
+          <div>{[['privacy', 'Privacy'], ['terms', 'Terms'], ['contact', 'Contact us']].map(([page, label]) => <a key={page} href={`#${page}`} onClick={(e) => { e.preventDefault(); onInfo(page); }}>{t(label)}</a>)}</div>
         </div>
 
         <details className="wrap credits">

@@ -15,3 +15,4 @@
 /* Bottom of the page: language, and 3D or pictures */
 .prefs { display: flex; flex-wrap: wrap; gap: 14px 40px; padding-block: 0 28px !important; color: var(--mute); }
 .prefs div { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; } .prefs button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--mute); font-size: 1rem; text-decoration: underline; text-underline-offset: 5px; } .prefs button[aria-pressed='true'] { color: var(--lamp); text-decoration: none; } .prefs button:hover { color: var(--bone); }
+.prefs a { display: grid; align-items: center; min-height: 44px; color: var(--mute); } .prefs a:hover { color: var(--bone); }

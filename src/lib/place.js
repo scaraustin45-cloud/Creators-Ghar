@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 const SCREENS = { talent: 'freelancers', jobs: 'jobs', me: 'bookings' };
 const addressOf = (tab) => `#${Object.keys(SCREENS).find((k) => SCREENS[k] === tab)}`;
 const inAddress = () => SCREENS[window.location.hash.slice(1)] || null;
+export const infoInAddress = () => /^#(privacy|terms|contact)$/.exec(window.location.hash)?.[1] || null;
 export const onPhone = () => window.matchMedia('(max-width: 900px)').matches;
 const toMarket = () => document.getElementById('marketplace')?.scrollIntoView({ behavior: 'instant' });
 
@@ -16,7 +17,7 @@ export function usePlace() {
   useEffect(() => {
     if (inAddress() && !onPhone()) toMarket();
     const look = () => {
-      if (window.location.hash.startsWith('#profile-')) return; // a profile opens on top of the current screen
+      if (window.location.hash.startsWith('#profile-') || infoInAddress()) return; // these open on top of the current screen
       const next = inAddress();
       if (next) setTab(next);
       if (next || onPhone()) setHome(!next);

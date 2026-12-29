@@ -26,7 +26,7 @@ const PHOTOS = ['door', 'open', 'creator', 'freelancer'];
 const Field = ({ label, children }) => <label className="auth-field"><span>{label}</span>{children}</label>;
 
 // Full-screen login and sign-up. The front door of the house opens when you log in.
-export default function JoinModal({ role, submitted, notice, onSwitch, onClose, onSubmit }) {
+export default function JoinModal({ onInfo, role, submitted, notice, onSwitch, onClose, onSubmit }) {
   const [form, setForm] = useState({ email: '', password: '', name: '', skill: ROLES[0], city: 'Kathmandu', rate: '' });
   const [show, setShow] = useState(false);
   const [checkEmail, setCheckEmail] = useState('');
@@ -156,6 +156,7 @@ export default function JoinModal({ role, submitted, notice, onSwitch, onClose, 
             <button className="btn" disabled={saving || opened}>{opened ? t('Come in') : t((view.button || JOIN)[saving ? 1 : 0])}</button>
             {unconfirmed && <p className="auth-foot"><button type="button" onClick={resend}>{t('Send the confirmation email again')}</button></p>}
             {resent && <p role="status" className="auth-foot">{t(resent)}</p>}
+            {joining && <p className="auth-foot">{t('By joining you agree to our {terms} and {privacy}.', Object.fromEntries([['terms', 'terms'], ['privacy', 'privacy rules']].map(([page, label]) => [page, <button key={page} type="button" onClick={() => onInfo(page)}>{t(label)}</button>])))}</p>}
             {!reset && <p className="auth-foot">{forgot ? <button type="button" onClick={() => change('Login')}>{t('Back to log in')}</button> : login ? t('New here? {creator} or {freelancer}', { creator: <button type="button" onClick={() => change('Creator')}>{t('Join as a creator')}</button>, freelancer: <button type="button" onClick={() => change('Freelancer')}>{t('as a freelancer')}</button> }) : t('Already have an account? {login}', { login: <button type="button" onClick={() => change('Login')}>{t('Log in')}</button> })}</p>}
           </form>
         )}

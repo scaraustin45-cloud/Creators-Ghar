@@ -33,3 +33,16 @@
   .page-works { grid-template-columns: repeat(3, 1fr); gap: 4px; } .page-works button { border-radius: 4px; } .page-works svg { width: 40px; height: 40px; padding: 9px; }
   .round-close { top: 12px; right: 14px; } .viewer { padding: 68px 8px 14px; } .viewer-move { top: auto; bottom: 74px; } .viewer > img { max-height: calc(100% - 50px); }
 }
+
+/* Stars from finished jobs */
+.rated { margin: 0; color: var(--mute); } .rated > span:first-child { color: var(--lamp); } .rated b { color: var(--bone); font-weight: 600; } .cg .people .rated { color: var(--mute); }
+.page header .rated { margin-top: 8px; font-size: 1.1rem; }
+
+/* Privacy, terms and contact. They can open on top of the sign-up form. */
+.page.info { z-index: 65; }
+.info-in { max-width: 720px; margin: 0 auto; padding: 24px 28px 100px; }
+.info-in nav { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 64px 48px 0; } .info-in nav a { display: grid; align-items: center; min-height: 44px; color: var(--mute); } .info-in nav a:hover { color: var(--bone); } .info-in nav a[aria-current] { color: var(--lamp); }
+.info-intro { margin: 14px 0 0; color: var(--mute); font-size: 1.15rem; } .cg .info-in h3 { margin: 40px 0 10px; font-size: 1.3rem; } .info-in section p { margin: 0 0 12px; font-size: 1.05rem; line-height: 1.65; } .info-date { margin-top: 48px; color: var(--mute); }
+.info-form { display: grid; gap: 18px; margin-top: 32px; } .info-form label { display: grid; gap: 6px; } .info-form :is(input, textarea) { width: 100%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--ink-2); color: var(--bone); font: inherit; font-size: 1rem; } .info-form textarea { resize: vertical; } .info-form :is(input, textarea):focus { border-color: var(--lamp); outline: none; } .info-form .btn { justify-self: start; min-width: 200px; } .info-form p { margin: 0; }
+.info-sent { margin-top: 32px; font-size: 1.15rem; }
+@media (max-width: 760px) { .info-in { padding: 12px 20px 80px; } .info-in nav { margin: 0 56px 32px 0; gap: 0 18px; } .info-form .btn { width: 100%; } }

@@ -5,10 +5,11 @@ import JoinModal from './components/JoinModal';
 import { emailLink, supabase } from './lib/supabaseClient';
 import { useLang } from './lib/lang';
 import { LanguagePopup } from './components/Language';
-import { usePlace } from './lib/place';
+import { infoInAddress, usePlace } from './lib/place';
 import { cleanName, ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
 import ProfilePage from './components/ProfilePage';
+import InfoPage from './components/InfoPage';
 import Home from './components/Home';
 import Chat from './components/Chat';
 import './redesign.css';
@@ -34,6 +35,8 @@ export default function App() {
   useLang(); // draws everything again when the language changes
   const place = usePlace();
   const [personKey, setPersonKey] = useState(personInAddress);
+  const [info, setInfo] = useState(infoInAddress); // privacy, terms or contact
+  const [stars, setStars] = useState({}); // account id: { stars, jobs }
   const openedHere = useRef(false);
   const [freshJob, setFreshJob] = useState(null);
   const [hireTarget, setHireTarget] = useState(null);
@@ -63,9 +66,15 @@ export default function App() {
     setUnseen(waiting || []);
   }, []);
 
+  const fetchStars = useCallback(async () => {
+    const { data } = await supabase.rpc('profile_stars');
+    if (data) setStars(Object.fromEntries(data.map((r) => [r.user_id, { stars: Number(r.stars), jobs: r.jobs }])));
+  }, []);
+
   const updateBookingStatus = async (id, status, rating = null) => {
     const { error } = await supabase.rpc('set_booking_status', { p_booking: id, p_status: status, p_rating: rating });
     loadInquiries();
+    if (status === 'completed') fetchStars();
     return error?.message;
   };
 
@@ -148,20 +157,22 @@ export default function App() {
   };
 
   useEffect(() => {
-    const first = setTimeout(() => { fetchProfiles(); fetchJobs(); });
+    const first = setTimeout(() => { fetchProfiles(); fetchJobs(); fetchStars(); });
     return () => clearTimeout(first);
-  }, [fetchProfiles]);
+  }, [fetchProfiles, fetchStars]);
 
   useEffect(() => {
-    const look = () => { const key = personInAddress(); if (!key) openedHere.current = false; setPersonKey(key); };
+    const look = () => { const key = personInAddress(), page = infoInAddress(); if (!key && !page) openedHere.current = false; setPersonKey(key); setInfo(page); };
     window.addEventListener('popstate', look); window.addEventListener('hashchange', look);
     return () => { window.removeEventListener('popstate', look); window.removeEventListener('hashchange', look); };
   }, []);
   const openPerson = (person) => { openedHere.current = true; window.location.hash = `profile-${person.key}`; };
-  const closePerson = () => {
+  const openInfo = (page) => { openedHere.current = true; window.location.hash = page; };
+  const closePerson = () => { // closes an info page too
+
     if (openedHere.current) { window.history.back(); return; }
     window.history.replaceState(null, '', window.location.pathname);
-    setPersonKey(null);
+    setPersonKey(null); setInfo(null);
   };
   const openTab = (tab) => { setFreshJob(null); place.open(tab); };
 
@@ -245,6 +256,8 @@ export default function App() {
         onPostJob={() => members('Log in to post a job, so freelancers can reach you.', () => setPostJobOpen(true))}
         youtube={MRXETRI_YOUTUBE_URL}
         creators={allCreators}
+        stars={stars}
+        onInfo={openInfo}
         jobs={allJobs}
         bookings={currentUser ? dbInquiries : []}
         profile={profile}
@@ -279,6 +292,7 @@ export default function App() {
         <ProfilePage
           key={person.key}
           person={person}
+          rated={stars[person.userId]}
           isMe={Boolean(currentUser) && person.userId === currentUser.id}
           jobs={dbJobs}
           chatWith={currentUser && person.userId && dbInquiries.find((b) => b.status !== 'rejected' && [b.client_id, b.freelancer_id].includes(person.userId) && person.userId !== currentUser.id)?.id}
@@ -318,6 +332,8 @@ export default function App() {
         />
       )}
 
+      {info && <InfoPage key={info} name={info} user={currentUser && { name: profile?.full_name || currentUser.name, email: currentUser.email }} onClose={closePerson} />}
+
       <LanguagePopup />
 
       {joinModalRole && (
@@ -325,6 +341,7 @@ export default function App() {
           role={joinModalRole}
           submitted={formSubmitted}
           notice={joinNotice}
+          onInfo={openInfo}
           onSwitch={(role) => setJoinModalRole(role)}
           onClose={() => setJoinModalRole(null)}
           onSubmit={() => {
