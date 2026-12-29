@@ -12,11 +12,11 @@ import { LanguageButton } from './Language';
 import NotificationBell from './NotificationBell';
 import Face from './Face';
 import Dock from './Dock';
-import { onPhone } from '../lib/place';
+import SearchBox from './SearchBox';
+import { CRAFTS, inCraft, wordsOf } from '../lib/crafts';
+import { addressOf } from '../lib/place';
+import { findJobs, findPeople } from '../lib/search';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
-
-const CATS = [['Video Editing', /video edit/i], ['Thumbnail Design', /thumbnail/i], ['Graphic Design', /graphic|design/i], ['Motion Graphics', /motion/i], ['Social Media Management', /social/i], ['Photography & Videography', /photo|camera|videograph|drone/i], ['Scriptwriting', /script|writ/i], ['Web Development', /web|develop/i]];
-const TILES = ['video', 'thumbnail', 'graphic', 'motion', 'social', 'camera', 'writing', 'web']; // public/crafts/tile-*.webp, same order
 
 const HEADS = {
   freelancers: ['Find a freelancer', 'Open a profile to see their work, then send them an offer.'],
@@ -28,16 +28,27 @@ const HOW = [
   ['For freelancers', 'I want work', ['Create your profile and add your work', 'Apply for jobs you like', 'Agree on the price and date in chat', 'Deliver, and the creator pays you']],
 ];
 
-export default function Home({ user, people, stars, onInfo, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, place, onOpen, onStatus, onApply }) {
+// Real people come before samples, and people who show a photo and their work come first.
+const worth = (p, stars) => (p.isDbProfile ? 8 : 0) + (p.avatarUrl ? 3 : 0) + (p.portfolioUrls?.length ? 3 : 0) + (stars[p.userId] ? 1 : 0);
+
+export default function Home({ user, people, stars, emails, onInfo, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, place, onOpen, onStatus, onApply }) {
   useFlyIn();
-  const { tab, home, goHome, toMarket } = place;
-  const [cat, setCat] = useState(null);
+  const { tab, home, goHome } = place;
+  const [craft, setCraft] = useState(null);
+  const [words, setWords] = useState(''); // what they searched for
   const [side, setSide] = useState(0); // which half of "How it works" a phone shows
-  const inCraft = (i) => creators.filter((c) => CATS[i][1].test([c.role, c.category, ...(c.skills || [])].join(' ')));
-  const talent = cat === null ? creators : inCraft(cat);
   const walk = useRef(null);
-  const pickCraft = (i) => { setCat(i); onOpen('freelancers'); if (!onPhone()) requestAnimationFrame(toMarket); };
-  const go = (next) => { onOpen(next); if (!onPhone()) document.getElementById('marketplace')?.scrollIntoView(); };
+  const found = findPeople(creators, words), fitting = findJobs(jobs, words), jobsFound = freshJob ? jobs.filter((j) => fitting.includes(j) || j.jobId === freshJob.id) : fitting; // a job they just posted always shows
+  const having = (i) => found.filter((c) => inCraft(i, wordsOf(c)));
+  const talent = craft === null ? found : having(craft);
+  const best = [...creators].sort((a, b) => worth(b, stars) - worth(a, stars)).slice(0, 4);
+
+  const go = (next) => { setWords(''); onOpen(next); };
+  const pickCraft = (i) => { setCraft(i); go('freelancers'); };
+  // Shows people first; a search that only fits jobs goes to the jobs.
+  const search = (next) => { setWords(next); setCraft(null); if (home) onOpen(!findPeople(creators, next).length && findJobs(jobs, next).length ? 'jobs' : 'freelancers'); };
+  const toHow = () => { if (!home) goHome(); setTimeout(() => document.getElementById('how').scrollIntoView(), home ? 0 : 150); };
+  const link = (next, label) => <a href={addressOf(next)} aria-current={!home && tab === next ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(next); }}>{t(label)}</a>;
   const [title, line] = HEADS[tab];
 
   const openBooking = (id) => { go('bookings'); setTimeout(() => document.getElementById(`booking-${id}`)?.scrollIntoView({ block: 'center' }), 500); };
@@ -45,26 +56,34 @@ export default function Home({ user, people, stars, onInfo, freshJob, onPerson, 
   return (
     <>
       <header className="bar">
-        <a href="#" className="brand" onClick={(e) => { if (onPhone()) { e.preventDefault(); goHome(); } }}>Creators <b>Ghar</b></a>
-        <nav><a href="#marketplace" onClick={() => onOpen('freelancers')}>{t('Talent')}</a><a href="#marketplace" onClick={() => onOpen('jobs')}>{t('Opportunities')}</a><button type="button" onClick={() => walk.current?.walkTo(0)}>{t('Crafts')}</button><a href="#how">{t('How it works')}</a><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
+        <a href="#" className="brand" onClick={(e) => { e.preventDefault(); goHome(); }}>Creators <b>Ghar</b></a>
+        <nav>{link('freelancers', 'Talent')}{link('jobs', 'Jobs')}<button type="button" onClick={() => walk.current?.enter()}>{t('Inside the house')}</button><button type="button" onClick={toHow}>{t('How it works')}</button><a href={youtube} target="_blank" rel="noreferrer">MrXetri</a></nav>
         <div className="actions">
           <LanguageButton />
-          {user ? (<><Inbox key={`dm-${user.id}`} me={user.id} people={people} bookings={bookings} unseen={unseen} onChat={onChat} /><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} onChat={(id) => { go('bookings'); onChat(id); }} /><button className="who" title={t('My dashboard')} aria-label={t('My dashboard')} onClick={() => go('bookings')}><Face name={profile?.full_name || user.name} photo={profile?.avatar_url} /><span>{t('My dashboard')}</span></button><button className="link logout" onClick={onLogout}>{t('Log out')}</button></>) : <button className="link" onClick={() => onJoin('Login')}>{t('Log in')}</button>}
+          {user ? (<><Inbox key={`dm-${user.id}`} me={user.id} people={people} bookings={bookings} unseen={unseen} onChat={onChat} /><NotificationBell key={user.id} userId={user.id} onNews={onNews} onOpen={openBooking} onChat={(id) => { go('bookings'); onChat(id); }} /><button className="who" title={t('My dashboard')} aria-label={t('My dashboard')} onClick={() => go('bookings')}><Face name={profile?.full_name || user.name} photo={profile?.avatar_url} /><span>{t('My dashboard')}</span></button><button className="link logout" onClick={onLogout}>{t('Log out')}</button></>) : <><button className="link" onClick={() => onJoin('Login')}>{t('Log in')}</button><button className="btn small on-wide" onClick={() => onJoin('Freelancer')}>{t('Join free')}</button></>}
         </div>
       </header>
 
       <main data-screen={home ? 'home' : 'market'}>
-        <HouseWalk ref={walk} names={CATS.map(([name]) => t(name))} onPick={pickCraft} onOpen={go}>
+        <HouseWalk ref={walk} names={CRAFTS.map(([name]) => t(name))} people={best} onPick={pickCraft} onOpen={go} onPerson={onPerson} onPost={onPostJob}>
           <h1 aria-label={t('Hire Nepal’s creative people, or get hired.')}><Split text={t('Hire Nepal’s creative people, or get hired.')} /></h1>
-          <p>{t('Creators Ghar is where YouTubers and brands find video editors, designers, camera people and writers.')}</p>
-          <div className="row">{[['Creator', 'Join as a creator', 'See freelancers', 'freelancers'], ['Freelancer', 'Join as a freelancer', 'See open jobs', 'jobs']].map(([role, join, look, next]) => <JoinButton key={role} role={role} line={t(user ? look : join)} onClick={() => (user ? go(next) : onJoin(role))} />)}</div>
+          <p className="on-wide">{t('Creators Ghar is where YouTubers and brands find video editors, designers, camera people and writers.')}</p>
+          <SearchBox key={home} onSearch={search} />
         </HouseWalk>
 
-        <div className="ticker" aria-hidden="true"><div>{[...CATS, ...CATS].map(([name], i) => <span key={i}>{t(name)}</span>)}</div></div>
+        {home && <section className="wrap peek">
+          <div className="head"><div><h2>{t('People ready to work')}</h2><p>{t('Open a profile to see their work, then send them an offer.')}</p></div><button type="button" className="link" onClick={() => go('freelancers')}>{t('See everyone')}</button></div>
+          <Talent people={best} stars={stars} onView={onPerson} />
+        </section>}
+
+        {home && <section className="wrap peek">
+          <div className="head"><div><h2>{t('Open jobs')}</h2><p>{t('Open jobs from creators. Apply to the ones that fit you.')}</p></div><button type="button" className="link" onClick={() => go('jobs')}>{t('See all jobs')}</button></div>
+          <Jobs few={3} jobs={jobs} me={user?.id} people={people} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />
+        </section>}
 
         <section className="wrap tiles">
           <h2>{t('What do you need?')}</h2>
-          <ul>{CATS.map(([name], i) => <li key={name}><button type="button" onClick={() => pickCraft(i)}><img src={`/crafts/tile-${TILES[i]}.webp`} alt="" width="480" height="320" loading="lazy" decoding="async" /><span>{t(name)}</span></button></li>)}</ul>
+          <ul>{CRAFTS.map(([name, , tile], i) => <li key={name}><button type="button" onClick={() => pickCraft(i)}><img src={`/crafts/tile-${tile}.webp`} alt="" width="480" height="320" loading="lazy" decoding="async" /><span>{t(name)}</span></button></li>)}</ul>
         </section>
 
         <section id="how" className="wrap how">
@@ -73,25 +92,30 @@ export default function Home({ user, people, stars, onInfo, freshJob, onPerson, 
           {HOW.map(([who, , steps], i) => (
             <div key={who} className="how-side" data-picked={side === i}><h3 aria-label={t(who)}><Fly text={t(who)} /></h3><ol>{steps.map((s) => <li key={s} aria-label={t(s)}><span><Fly text={t(s)} /></span></li>)}</ol></div>
           ))}
+          <div className="row how-join">{[['Creator', 'Join as a creator', 'See freelancers', 'freelancers'], ['Freelancer', 'Join as a freelancer', 'See open jobs', 'jobs']].map(([role, join, look, next]) => <JoinButton key={role} role={role} line={t(user ? look : join)} onClick={() => (user ? go(next) : onJoin(role))} />)}</div>
         </section>
 
-        <section id="marketplace" className="wrap">
+        {!home && <section id="marketplace" className="wrap">
           <div className="head">
             <div><h2>{t(title)}</h2>{(user || tab !== 'bookings') && <p>{t(line)}</p>}</div>
             {tab === 'jobs' && <button className="btn small" onClick={onPostJob}>{t('Post a job')}</button>}
-            <div className="tabs">{[['freelancers', 'Freelancers'], ['jobs', 'Jobs'], ['bookings', 'My dashboard']].map(([k, label]) => <button key={k} aria-pressed={tab === k} onClick={() => onOpen(k)}>{t(label)}</button>)}</div>
           </div>
+          {tab !== 'bookings' && <SearchBox key={words} value={words} onSearch={search} />}
+          {words && tab === 'freelancers' && jobsFound.length > 0 && <p className="also">{t('{n} jobs fit this search too.', { n: jobsFound.length })} <button type="button" className="link" onClick={() => onOpen('jobs')}>{t('See the jobs')}</button></p>}
+          {words && tab === 'jobs' && found.length > 0 && <p className="also">{t('{n} people fit this search too.', { n: found.length })} <button type="button" className="link" onClick={() => onOpen('freelancers')}>{t('See the people')}</button></p>}
 
           {tab === 'freelancers' && (<>
-            <div className="kinds" role="group" aria-label={t('Skill')}><button type="button" aria-pressed={cat === null} onClick={() => setCat(null)}>{t('Everyone')}</button>{CATS.map(([name], i) => (cat === i || inCraft(i).length > 0) && <button key={name} type="button" aria-pressed={cat === i} onClick={() => setCat(i)}>{t(name)}</button>)}</div>
-            {!talent.length && <p className="empty">{t('No one is listed in this craft yet.')} <button className="link" onClick={() => onJoin('Freelancer')}>{t('Create the first profile')}</button></p>}
+            {found.length > 0 && <div className="kinds" role="group" aria-label={t('Skill')}><button type="button" aria-pressed={craft === null} onClick={() => setCraft(null)}>{t('Everyone')}</button>{CRAFTS.map(([name], i) => (craft === i || having(i).length > 0) && <button key={name} type="button" aria-pressed={craft === i} onClick={() => setCraft(i)}>{t(name)}</button>)}</div>}
+            {!talent.length && (words
+              ? <div className="nobody"><p>{t('Nobody fits “{words}” yet. Post it as a job and let freelancers come to you.', { words })}</p><div className="row"><button type="button" className="btn small" onClick={onPostJob}>{t('Post a job')}</button><button type="button" className="btn ghost small" onClick={() => search('')}>{t('See everyone')}</button></div></div>
+              : <p className="empty">{t('No one is listed in this craft yet.')} <button className="link" onClick={() => onJoin('Freelancer')}>{t('Create the first profile')}</button></p>)}
             <Talent people={talent} stars={stars} onView={onPerson} />
           </>)}
 
-          {tab === 'jobs' && <Jobs key={freshJob?.at} jobs={jobs} me={user?.id} people={people} fresh={freshJob} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
+          {tab === 'jobs' && <Jobs key={freshJob?.at} jobs={jobsFound} searched={words} me={user?.id} people={people} fresh={freshJob} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
 
-          {tab === 'bookings' && <Dashboard user={user} profile={profile} people={people} jobs={jobs} onPerson={onPerson} bookings={bookings} unseen={unseen} onChat={onChat} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onJoin={() => onJoin('Freelancer')} onOpen={go} onLogout={onLogout} />}
-        </section>
+          {tab === 'bookings' && <Dashboard emails={emails} user={user} profile={profile} people={people} jobs={jobs} onPerson={onPerson} bookings={bookings} unseen={unseen} onChat={onChat} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onJoin={() => onJoin('Freelancer')} onOpen={go} onLogout={onLogout} />}
+        </section>}
 
         <section className="wrap why">
           <h2>{t('Why Creators Ghar')}</h2>

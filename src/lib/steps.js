@@ -20,7 +20,8 @@ export function stepScroll(section, { last, at, go }) {
     if (time >= until && fresh) step(way);
   };
   const onKey = (e) => {
-    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"], .cg-modals')) return;
+    const box = e.target.closest?.('input, textarea, select, [contenteditable], [role="dialog"], .cg-modals');
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || (box && box !== section)) return;
     const way = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] ?? (e.key === ' ' && !e.target.closest?.('button, a') ? (e.shiftKey ? -1 : 1) : 0);
     if (way && step(way)) e.preventDefault();
   };

@@ -65,8 +65,22 @@ function Booking({ b, me, people, job, unseen, onChat, onStatus, onPerson }) {
   );
 }
 
+// Shown once the database knows about emails.
+function EmailSwitch({ emails }) {
+  const [state, setState] = useState(''); // '', busy or failed
+  if (emails.wanted === null) return null;
+  const change = async (e) => { setState('busy'); setState(await emails.setWanted(e.target.checked) ? '' : 'failed'); };
+  return (
+    <div className="email-switch">
+      <label><input type="checkbox" checked={emails.wanted} disabled={state === 'busy'} onChange={change} />{t('Email me about new offers and messages')}</label>
+      <p>{t('We only email you when you have not seen the news on the site.')}</p>
+      {state === 'failed' && <p role="alert" className="booking-error">{t('Your choice was not saved. Try again.')}</p>}
+    </div>
+  );
+}
+
 // Only the logged-in person's own profile and bookings, with the ones that need an answer on top.
-export default function Dashboard({ user, profile, people, jobs, bookings, unseen, onChat, onStatus, onEdit, onPerson, onLogin, onJoin, onOpen, onLogout }) {
+export default function Dashboard({ emails, user, profile, people, jobs, bookings, unseen, onChat, onStatus, onEdit, onPerson, onLogin, onJoin, onOpen, onLogout }) {
   if (!user) return (
     <div className="guest">
       <p>{t('Log in to see your bookings and answers, your messages and your profile.')}</p>
@@ -98,6 +112,7 @@ export default function Dashboard({ user, profile, people, jobs, bookings, unsee
           {list.map((b) => <Booking key={b.id} b={b} me={user.id} people={people} job={jobs.find((j) => j.jobId && j.jobId === b.gig_id)} unseen={unseen.filter((m) => m.booking_id === b.id && m.sender_id !== user.id).length} onChat={onChat} onStatus={onStatus} onPerson={onPerson} />)}
         </section>
       ))}
+      <EmailSwitch emails={emails} />
     </>
   );
 }

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "images": {
+    "sizes": [256, 640],
+    "remotePatterns": [
+      { "protocol": "https", "hostname": "zqytnmdlzxzrksqbnsex.supabase.co", "pathname": "^/storage/v1/object/public/media/.*$" }
+    ],
+    "minimumCacheTTL": 2678400,
+    "qualities": [75],
+    "formats": ["image/webp"]
+  }
+}

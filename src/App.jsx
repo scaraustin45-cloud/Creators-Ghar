@@ -5,6 +5,7 @@ import JoinModal from './components/JoinModal';
 import { emailLink, supabase } from './lib/supabaseClient';
 import { useLang } from './lib/lang';
 import { LanguagePopup } from './components/Language';
+import { useEmails } from './lib/emails';
 import { infoInAddress, usePlace } from './lib/place';
 import { cleanName, ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
@@ -176,6 +177,8 @@ export default function App() {
   };
   const openTab = (tab) => { setFreshJob(null); place.open(tab); };
 
+  const emails = useEmails(currentUser?.id);
+
   // On login: fetch bookings, and find or create this person's profile.
   const account = currentUser?.account;
   const userId = currentUser?.id;
@@ -265,6 +268,7 @@ export default function App() {
         onEditJob={setEditJob}
         onDeleteJob={deleteJob}
         onNews={loadInquiries}
+        emails={emails}
         unseen={unseen}
         onChat={setChatId}
         place={place}

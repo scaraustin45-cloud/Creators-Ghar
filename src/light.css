@@ -3,13 +3,12 @@
 .walk-pictures { isolation: isolate; pointer-events: none; } /* its pictures stack among themselves, never over the buttons */
 .walk-pictures img { object-fit: cover; object-position: 62% 50%; opacity: 0; transition: opacity 0s .45s; }
 .walk-pictures [data-on] img { z-index: 1; opacity: 1; transition: opacity .45s ease-out; }
-.walk[data-kind='pictures'] :is(.hero-copy, .walk-shade, .walk-hint) { transition: opacity .35s; } .walk[data-kind='pictures'] .walk-poster { visibility: visible; }
+.walk[data-kind='pictures'] .walk-poster { visibility: visible; }
 @media (max-aspect-ratio: 1/1) { .walk-pictures img { object-position: 50% 30%; } }
 
 /* Nothing on the page keeps redrawing or blurring by itself. */
 [data-light] .cg *, [data-light] .cg *::before, [data-light] .cg *::after { backdrop-filter: none !important; }
-[data-light] .cg :is(.join, .iris > g, .sign-ink, .ticker div, .walk-hint)::before, [data-light] .cg :is(.iris > g, .sign-ink, .walk-hint::after, .walk-hint) { animation: none; }
-[data-light] .cg .join::before, [data-light] .cg .walk-hint::after, [data-light] .cg .ticker div { animation: none; }
+[data-light] .cg :is(.iris > g, .sign-ink, .door-leaf), [data-light] .cg .join::before, [data-light] .cg .walk-hint::after { animation: none; }
 [data-light] .cg .bar { background: #0b0e15; } [data-light] .cg .cursor { display: none; }
 
 /* Bottom of the page: language, and 3D or pictures */

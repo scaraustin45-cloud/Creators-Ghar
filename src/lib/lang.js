@@ -30,15 +30,7 @@ export const showDate = (day, year = true) => (lang === 'ne'
   ? `${words.MONTHS[day.getMonth()]} ${day.getDate()}${year ? `, ${day.getFullYear()}` : ''}`
   : day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) }));
 
-function translate(text) {
-  if (lang !== 'ne' || !text) return text;
-  if (words.NEPALI[text]) return words.NEPALI[text];
-  for (const [shape, nepali] of words.SENTENCES) {
-    const found = shape.exec(text);
-    if (found) return nepali.replace(/\{(\d)\}/g, (_, i) => found[i]);
-  }
-  return text;
-}
+const translate = (text) => (lang === 'ne' && text ? words.toNepali(text) : text);
 
 export const localPrice = (text) => (lang === 'ne' && text ? words.NEPALI[text] ?? words.price(text) : text);
 

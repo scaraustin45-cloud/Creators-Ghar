@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { setSharpness } from './apps';
 import { buildDoor, buildExterior, buildFloor, buildGarden, ROOM } from './architecture';
-import { furnishAttic, furnishGround, furnishStudio } from './interior';
+import { furnishGround, furnishStudio } from './interior';
 import { fallOff, softBlob, setPhotos, windowGlow } from './screens';
 import { createSky } from './sky';
 import { DOOR, LENGTH, sample } from './timeline';
@@ -48,9 +48,11 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, onSlo
   const images = new THREE.TextureLoader(manager), gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
   let dead = false, dirty = true, ready = false;
 
-  // Everything the first rooms need starts downloading straight away.
   const picture = (url) => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => fail(new Error(url)); i.src = url; });
-  const photos = Promise.all([0, 1, 2, 3].map((i) => picture(`/house/peak${i}.webp`))), logo = picture('/house/mrxetri.webp'), lettering = document.fonts?.load('118px Gloock').catch(() => {});
+  // Rooms cost megabytes, so they are only fetched once a visitor wants to come in.
+  let openRooms;
+  const invited = new Promise((r) => { openRooms = r; });
+  const roomPictures = () => Promise.all([Promise.all([0, 1, 2, 3].map((i) => picture(`/house/peak${i}.webp`))), picture('/house/mrxetri.webp'), document.fonts?.load('118px Gloock').catch(() => {})]);
   const sky = createSky(canvas, manager, { low, calm });
 
   // ---------- materials ----------
@@ -193,8 +195,8 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, onSlo
   };
 
   const pause = () => new Promise((r) => setTimeout(r, 30));
-  // How far a visitor can walk while rooms are still arriving: the closed door, then the foot of each stair.
-  const GATES = [1.25, 5.8, 12.2, LENGTH];
+  // How far a visitor can walk while rooms are still arriving: the closed door, then the foot of the stairs.
+  const GATES = [1.25, 5.8, LENGTH];
   let furnished = 0, waiting = false;
   const trinkets = []; // ornaments too small to see from the garden
   const warm = [], scout = new THREE.PerspectiveCamera(100, 1, 0.05, 60);
@@ -336,15 +338,17 @@ export function createHouse(canvas, { onProgress, onReady, onMove, onWait, onSlo
     moon.shadow.needsUpdate = true; resize(); place(now, 0); draw(); sky.draw(camera, 0);
     if ((built > (low ? 850 : 1100) || !canKeepUp()) && onSlow()) return; // the visitor gets pictures instead, and no room is downloaded
     ready = true; dirty = true; onReady();
-    const [shots, mark] = await Promise.all([photos, logo, lettering]);
+    await invited;
+    const [shots, mark] = await roomPictures();
     if (dead) return;
     setPhotos(shots, mark);
-    await pause(); await furnish(0, furnishGround); await furnish(1, furnishStudio); await furnish(2, furnishAttic);
+    await pause(); await furnish(0, furnishGround); await furnish(1, furnishStudio);
   })().catch((e) => { if (!dead) onReady(e); });
 
   const built = performance.now() - born; // how long this processor needed to put the house together
   raf = requestAnimationFrame(loop);
   return {
+    openRooms: () => openRooms(),
     go: (t) => { target = Math.min(LENGTH, Math.max(0, t)); },
     clearance: (share) => { clear = share; dirty = true; },
     rooms: () => furnished,

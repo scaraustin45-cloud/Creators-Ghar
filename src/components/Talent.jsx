@@ -1,6 +1,7 @@
 import { kindOf } from '../lib/kinds';
 import { t } from '../lib/lang';
 import { money } from '../lib/profile';
+import Photo from './Photo';
 import Stars from './Stars';
 import { workOf } from '../lib/works';
 
@@ -21,8 +22,8 @@ export default function Talent({ people, stars, onView }) {
       {cards.map(({ c, cover, corner: [zoom, focus] }) => (
         // The button inside is the keyboard way in; a click anywhere on the card does the same.
         <article key={c.id} onClick={() => onView(c)}>
-          <div className="person-room"><img src={cover} alt="" loading="lazy" decoding="async" style={{ '--zoom': zoom, transformOrigin: focus }} /></div>
-          <span className="person-face">{c.avatarUrl ? <img src={c.avatarUrl} alt="" loading="lazy" decoding="async" /> : <span className="face">{c.name?.[0]?.toUpperCase()}</span>}</span>
+          <div className="person-room"><Photo src={cover} width={640} style={{ '--zoom': zoom, transformOrigin: focus }} /></div>
+          <span className="person-face">{c.avatarUrl ? <Photo src={c.avatarUrl} width={256} /> : <span className="face">{c.name?.[0]?.toUpperCase()}</span>}</span>
           <h3>{c.name}{!c.isDbProfile && <em>{t('Sample')}</em>}</h3>
           <p>{t(c.role)}<br />{t(c.location)}</p>
           <Stars rated={stars[c.userId]} />
