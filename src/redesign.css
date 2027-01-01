@@ -118,6 +118,8 @@ main[data-screen='market'] > :not(#marketplace, .walk[data-touring]), main[data-
 .job-pic span { position: absolute; z-index: 1; left: 22px; bottom: 14px; color: var(--bone); font-weight: 600; } .job-pic span[data-soon] { color: var(--lamp); }
 .job-info { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 20px 22px 22px; } .job-info p { margin: 0; color: var(--mute); font-size: .95rem; } .job-info .job-kind { color: var(--lamp); }
 .board h3 { font-size: 1.28rem; overflow-wrap: anywhere; }
+.cg .job-open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; } .cg .job-open:hover { color: var(--lamp); } .job-pic { cursor: pointer; }
+.job-info .job-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.5; overflow-wrap: anywhere; } .board:not(.few) article:first-child .job-text { -webkit-line-clamp: 5; font-size: 1.05rem; }
 .job-info footer { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 18px; } .job-info strong { font: 1.55rem/1.15 Gloock, serif; }
 .board article[data-closed] :is(img, h3, strong) { opacity: .55; }
 .job-manage { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; } .job-manage .link { min-height: 44px; } .job-manage p { flex-basis: 100%; } .job-manage .booking-error { color: #ff9c8f; }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 // People upload photos of several megabytes. On the live site Vercel hands out a small copy instead
-// (vercel.json lists the widths it allows: 256 and 640).
+// (vercel.json lists the widths it allows: 256, 640 and 1200).
 const live = import.meta.env.PROD && window.location.hostname !== 'localhost';
 const smallCopy = (src, width) => (live && /\/storage\/v1\/object\/public\/media\/.+\.(jpe?g|png|webp)$/i.test(src) ? `/_vercel/image?url=${encodeURIComponent(src)}&w=${width}&q=75` : src);
 

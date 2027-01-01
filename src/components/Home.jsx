@@ -31,7 +31,7 @@ const HOW = [
 // Real people come before samples, and people who show a photo and their work come first.
 const worth = (p, stars) => (p.isDbProfile ? 8 : 0) + (p.avatarUrl ? 3 : 0) + (p.portfolioUrls?.length ? 3 : 0) + (stars[p.userId] ? 1 : 0);
 
-export default function Home({ user, people, stars, emails, onInfo, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onEditJob, onDeleteJob, onNews, unseen, onChat, place, onOpen, onStatus, onApply }) {
+export default function Home({ user, people, stars, emails, onInfo, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onJob, onEditJob, onDeleteJob, onNews, unseen, onChat, place, onOpen, onStatus, onApply }) {
   useFlyIn();
   const { tab, home, goHome } = place;
   const [craft, setCraft] = useState(null);
@@ -78,7 +78,7 @@ export default function Home({ user, people, stars, emails, onInfo, freshJob, on
 
         {home && <section className="wrap peek">
           <div className="head"><div><h2>{t('Open jobs')}</h2><p>{t('Open jobs from creators. Apply to the ones that fit you.')}</p></div><button type="button" className="link" onClick={() => go('jobs')}>{t('See all jobs')}</button></div>
-          <Jobs few={3} jobs={jobs} me={user?.id} people={people} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />
+          <Jobs few={3} onJob={onJob} jobs={jobs} me={user?.id} people={people} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />
         </section>}
 
         <section className="wrap tiles">
@@ -112,7 +112,7 @@ export default function Home({ user, people, stars, emails, onInfo, freshJob, on
             <Talent people={talent} stars={stars} onView={onPerson} />
           </>)}
 
-          {tab === 'jobs' && <Jobs key={freshJob?.at} jobs={jobsFound} searched={words} me={user?.id} people={people} fresh={freshJob} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
+          {tab === 'jobs' && <Jobs key={freshJob?.at} onJob={onJob} jobs={jobsFound} searched={words} me={user?.id} people={people} fresh={freshJob} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}
 
           {tab === 'bookings' && <Dashboard emails={emails} user={user} profile={profile} people={people} jobs={jobs} onPerson={onPerson} bookings={bookings} unseen={unseen} onChat={onChat} onStatus={onStatus} onEdit={onEditProfile} onLogin={() => onJoin('Login')} onJoin={() => onJoin('Freelancer')} onOpen={go} onLogout={onLogout} />}
         </section>}

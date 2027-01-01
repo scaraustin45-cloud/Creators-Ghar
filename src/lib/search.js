@@ -29,9 +29,9 @@ function finder(query) {
 }
 export function findPeople(people, query) {
   const fits = finder(query);
-  return people.filter((p) => fits([p.name, wordsOf(p), t(p.role), p.location, t(p.location)].join(' '), wordsOf(p)));
+  return people.filter((p) => fits([p.name, wordsOf(p), t(p.role), p.location, t(p.location), p.isDbProfile ? p.bio : ''].join(' '), wordsOf(p)));
 }
 export function findJobs(jobs, query) {
   const fits = finder(query);
-  return jobs.filter((j) => fits([j.title, j.jobId ? '' : t(j.title), j.tag, t(j.tag), j.creator].join(' '), `${j.tag} ${j.title}`));
+  return jobs.filter((j) => fits([j.title, j.jobId ? '' : t(j.title), j.tag, t(j.tag), j.creator, j.description].join(' '), `${j.tag} ${j.title}`));
 }

@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { uploadMedia } from '../lib/uploadMedia';
 import { showDate, t } from '../lib/lang';
 import { money, today } from '../lib/profile';
+import { MAX_LINKS, webLink } from '../lib/links';
 import { useScreen } from '../lib/screen';
 
 function formatDateLabel(dateStr) {
@@ -167,7 +168,7 @@ export function HireModal({ freelancer, user, onClose }) {
   );
 }
 
-const TAGS = ['Video Editing', 'Thumbnail Design', 'Production & Camera', 'Scriptwriting', 'Web & App Dev'];
+const TAGS = ['Video Editing', 'Thumbnail Design', 'Graphic Design', 'Motion Graphics', 'Production & Camera', 'Scriptwriting', 'Social Media Management', 'Web & App Dev'];
 
 // Posts a new job, or edits an existing one when `job` is given.
 export function PostJobModal({ isOpen, job, userId, defaultCreatorName = '', onClose, onJobPosted }) {
@@ -176,6 +177,8 @@ export function PostJobModal({ isOpen, job, userId, defaultCreatorName = '', onC
   const [categoryTag, setCategoryTag] = useState(job?.tag || 'Video Editing');
   const [shootDate, setShootDate] = useState(job?.shootDate || '');
   const [budget, setBudget] = useState(job?.budget || 'NPR 5,000');
+  const [description, setDescription] = useState(job?.description || '');
+  const [links, setLinks] = useState(job?.examples?.length ? job.examples : ['']);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState(job?.coverUrl || '');
   const [posting, setPosting] = useState(false);
@@ -192,6 +195,8 @@ export function PostJobModal({ isOpen, job, userId, defaultCreatorName = '', onC
 
   const handleJobSubmit = async (e) => {
     e.preventDefault();
+    const typed = links.filter((l) => l.trim()), examples = typed.map(webLink);
+    if (examples.includes(null)) { setErrorMsg('One of the example links does not look right. Copy it again from the browser.'); return; }
     setPosting(true);
     setErrorMsg('');
 
@@ -208,6 +213,8 @@ export function PostJobModal({ isOpen, job, userId, defaultCreatorName = '', onC
           shoot_date: shootDate || null,
           budget,
           cover_url: coverUrl,
+          description: description.trim(),
+          example_urls: [...new Set(examples)],
       };
       const { data, error } = await (job
         ? supabase.from('gigs').update(details).eq('id', job.jobId).select('id')
@@ -257,6 +264,40 @@ export function PostJobModal({ isOpen, job, userId, defaultCreatorName = '', onC
               placeholder={t('e.g. Need Cameraman for Lakeside Shoot')}
               className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
             />
+          </div>
+
+          <div>
+            <label htmlFor="job-text" className="block text-xs font-bold text-slate-700">{t('What do you need?')}</label>
+            <textarea
+              id="job-text"
+              required
+              minLength={20}
+              maxLength={3000}
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t('What is it about? How long or how many? What will you give them, and how should it feel?')}
+              className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="job-link-0" className="block text-xs font-bold text-slate-700">{t('Links to examples you like (optional)')}</label>
+            {links.map((link, i) => (
+              <input
+                key={i}
+                id={`job-link-${i}`}
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                value={link}
+                onChange={(e) => setLinks(links.map((l, n) => (n === i ? e.target.value : l)))}
+                placeholder="https://youtu.be/..."
+                aria-label={t('Example link {n}', { n: i + 1 })}
+                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none"
+              />
+            ))}
+            {links.length < MAX_LINKS && links.at(-1).trim() && <button type="button" onClick={() => setLinks([...links, ''])} className="mt-2 text-sm text-slate-700 underline">{t('Add another link')}</button>}
           </div>
 
           <div>

@@ -17,7 +17,7 @@ export function usePlace() {
 
   useEffect(() => {
     const look = () => {
-      if (/^#(profile-|house$)/.test(window.location.hash) || infoInAddress()) return; // these open on top of the current screen
+      if (/^#(profile-|job\/|house$)/.test(window.location.hash) || infoInAddress()) return; // these open on top of the current screen
       const next = inAddress();
       if (next) setTab(next);
       setHome(!next);

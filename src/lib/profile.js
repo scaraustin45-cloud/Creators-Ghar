@@ -1,10 +1,10 @@
 import { localPrice, showDate, t } from './lang';
 import { supabase } from './supabaseClient';
 
-export const ROLES = ['Video Editing (Premiere / DaVinci)', 'YouTube Thumbnail & Graphic Design', 'Cameraman / Drone Operator', 'Scriptwriting & Content Strategy', 'Web & App Development', 'YouTube Creator / Brand'];
+export const ROLES = ['Video Editing (Premiere / DaVinci)', 'YouTube Thumbnail & Graphic Design', 'Cameraman / Drone Operator', 'Motion Graphics', 'Social Media Management', 'Scriptwriting & Content Strategy', 'Web & App Development', 'YouTube Creator / Brand'];
 
 // Named one by one so private columns (email) are never requested.
-export const PROFILE_COLUMNS = 'id, created_at, user_id, account_type, full_name, primary_role, city, rate, avatar_url, portfolio_urls';
+export const PROFILE_COLUMNS = 'id, created_at, user_id, account_type, full_name, primary_role, city, rate, avatar_url, portfolio_urls, about, skills';
 
 export const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
 

@@ -4,6 +4,8 @@ import { uploadMedia } from '../lib/uploadMedia';
 import { useScreen } from '../lib/screen';
 import { t } from '../lib/lang';
 import { workOf } from '../lib/works';
+import { addSkills } from '../data/skills';
+import SkillPicker from './SkillPicker';
 import { PROFILE_COLUMNS, ROLES } from '../lib/profile';
 
 const FIELD = 'mt-1 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm transition focus:border-amber-500 focus:outline-none';
@@ -14,8 +16,10 @@ const Field = ({ label, children }) => <label className="block text-xs font-bold
 export default function ProfileModal({ user, profile, intro, onClose, onSaved }) {
   const [form, setForm] = useState({
     full_name: profile?.full_name || (user.name?.includes('@') ? '' : user.name) || '', primary_role: profile?.primary_role || ROLES[0], city: profile?.city || 'Kathmandu',
-    rate: profile?.rate || '',
+    rate: profile?.rate || '', about: profile?.about || '',
   });
+  const [skills, setSkills] = useState(profile?.skills || []);
+  const [typedSkill, setTypedSkill] = useState('');
   const [avatar, setAvatar] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [kept, setKept] = useState(profile?.portfolio_urls || []);
@@ -29,7 +33,7 @@ export default function ProfileModal({ user, profile, intro, onClose, onSaved })
     e.preventDefault();
     setSaving(true); setError('');
     try {
-      const row = { ...form, full_name: form.full_name.trim(), rate: form.rate.trim() || null, portfolio_urls: [...kept] };
+      const row = { ...form, full_name: form.full_name.trim(), rate: form.rate.trim() || null, about: form.about.trim() || null, skills: addSkills(skills, typedSkill), portfolio_urls: [...kept] };
       if (avatar) row.avatar_url = await uploadMedia(avatar, 'avatars');
       for (const file of photos) row.portfolio_urls.push(await uploadMedia(file, 'portfolios'));
       const table = supabase.from('profiles');
@@ -60,6 +64,8 @@ export default function ProfileModal({ user, profile, intro, onClose, onSaved })
             <Field label={t('City')}><input required value={form.city} onChange={set('city')} className={FIELD} /></Field>
             <Field label={t('Rate')}><input value={form.rate} onChange={set('rate')} placeholder={t('e.g. NPR 3,500 / day')} className={FIELD} /></Field>
           </div>
+          <Field label={t('About me')}><textarea rows={4} maxLength={1000} value={form.about} onChange={set('about')} placeholder={t('What do you do, how long have you done it, and what are you best at?')} className={FIELD} /></Field>
+          {!/creator/i.test(form.primary_role) && <div className="block text-xs font-bold text-slate-700"><label htmlFor="skill">{t('Skills')}</label><SkillPicker role={form.primary_role} skills={skills} typed={typedSkill} onType={setTypedSkill} onChange={setSkills} /></div>}
           <Field label={profile?.avatar_url ? t('Change profile photo') : t('Profile photo')}><input type="file" accept="image/*" onChange={(e) => setAvatar(e.target.files?.[0] || null)} className={FILE} /></Field>
           <Field label={t('Add work samples')}><input type="file" accept="image/*" multiple onChange={(e) => setPhotos([...e.target.files])} className={FILE} /></Field>
           {kept.length > 0 && <div className="flex flex-wrap gap-2">{kept.map((url, i) => (

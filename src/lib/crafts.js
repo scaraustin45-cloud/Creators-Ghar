@@ -2,7 +2,7 @@
 export const CRAFTS = [
   ['Video Editing', /video edit/i, 'video'],
   ['Thumbnail Design', /thumbnail/i, 'thumbnail'],
-  ['Graphic Design', /graphic|design/i, 'graphic'],
+  ['Graphic Design', /graphic des|design/i, 'graphic'],
   ['Motion Graphics', /motion/i, 'motion'],
   ['Social Media Management', /social/i, 'social'],
   ['Photography & Videography', /photo|camera|videograph|drone/i, 'camera'],

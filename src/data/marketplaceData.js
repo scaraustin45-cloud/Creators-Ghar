@@ -75,6 +75,7 @@ export const LIVE_GIGS = [
     budget: 'Rs. 4,500 / video',
     tag: 'Video Editing',
     posted: '2 hours ago',
+    description: 'I film treks and need someone to turn 2 to 3 hours of footage into a calm 12 minute film. I send the clips and a rough story. You cut, colour and add music. One video every week, with two rounds of changes.',
   },
   {
     id: 102,
@@ -83,6 +84,7 @@ export const LIVE_GIGS = [
     budget: 'Rs. 3,000 total',
     tag: 'Design',
     posted: '5 hours ago',
+    description: 'Three thumbnails for challenge videos: one big face, few words, strong colours. I send the photos and the titles. Please show me one rough idea first, so we agree on the style.',
   },
   {
     id: 103,
@@ -91,5 +93,6 @@ export const LIVE_GIGS = [
     budget: 'Rs. 1,500 / script',
     tag: 'Writing',
     posted: '1 day ago',
+    description: 'Scripts of about 1,200 words that explain tech in simple Nepali, for people who are new to it. I give the topic and the sources. A good opening line matters most to me.',
   },
 ];

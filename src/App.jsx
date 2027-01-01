@@ -10,6 +10,7 @@ import { infoInAddress, usePlace } from './lib/place';
 import { cleanName, ensureProfile, PROFILE_COLUMNS } from './lib/profile';
 import ProfileModal from './components/ProfileModal';
 import ProfilePage from './components/ProfilePage';
+import JobPage from './components/JobPage';
 import InfoPage from './components/InfoPage';
 import Home from './components/Home';
 import Chat from './components/Chat';
@@ -22,6 +23,7 @@ const MRXETRI_YOUTUBE_URL = 'https://youtube.com/@mrxetri?si=1_Yd_ogn8ZucyUDY';
 // The profiles table has no category column, so derive it from the chosen role.
 const categoryFromRole = (role = '') => {
   if (/video edit/i.test(role)) return 'Video Editing';
+  if (/motion/i.test(role)) return 'Motion Graphics';
   if (/thumbnail|graphic|design/i.test(role)) return 'Design';
   if (/script|writ/i.test(role)) return 'Writing';
   if (/web|app|develop/i.test(role)) return 'Development';
@@ -30,15 +32,16 @@ const categoryFromRole = (role = '') => {
 
 // Every profile page has its own address, so it can be shared and the back button closes it.
 const personInAddress = () => /^#profile-([\w-]+)$/.exec(window.location.hash)?.[1] || null;
+const jobInAddress = () => /^#job\/([\w-]+)$/.exec(window.location.hash)?.[1] || null;
 const SAMPLES = CREATORS.map((c) => ({ ...c, key: `sample-${c.id}` }));
 
 export default function App() {
   useLang(); // draws everything again when the language changes
   const place = usePlace();
   const [personKey, setPersonKey] = useState(personInAddress);
+  const [jobKey, setJobKey] = useState(jobInAddress);
   const [info, setInfo] = useState(infoInAddress); // privacy, terms or contact
   const [stars, setStars] = useState({}); // account id: { stars, jobs }
-  const openedHere = useRef(false);
   const [freshJob, setFreshJob] = useState(null);
   const [hireTarget, setHireTarget] = useState(null);
   const [postJobOpen, setPostJobOpen] = useState(false);
@@ -122,7 +125,8 @@ export default function App() {
           location: row.city || 'Nepal',
           rate: row.rate || 'Negotiable',
           badge: 'New member',
-          skills: [],
+          skills: row.skills || [],
+          bio: row.about || '',
           avatarColor: 'from-amber-500 to-orange-600',
           avatarUrl: row.avatar_url || null,
           portfolioUrls: Array.isArray(row.portfolio_urls) ? row.portfolio_urls : [],
@@ -137,7 +141,7 @@ export default function App() {
   const fetchJobs = async () => {
     const { data, error } = await supabase
       .from('gigs')
-      .select('id, created_at, user_id, title, creator_name, category_tag, shoot_date, budget, cover_url')
+      .select('id, created_at, user_id, title, creator_name, category_tag, shoot_date, budget, cover_url, description, example_urls')
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -151,6 +155,8 @@ export default function App() {
         shootDate: row.shoot_date || null,
         budget: row.budget,
         coverUrl: row.cover_url || null,
+        description: row.description || '',
+        examples: (row.example_urls || []).filter((link) => /^https?:\/\//.test(link)),
         createdAt: row.created_at,
       }));
       setDbJobs(formatted);
@@ -162,18 +168,20 @@ export default function App() {
     return () => clearTimeout(first);
   }, [fetchProfiles, fetchStars]);
 
+  const look = useCallback(() => { setPersonKey(personInAddress()); setInfo(infoInAddress()); setJobKey(jobInAddress()); }, []);
   useEffect(() => {
-    const look = () => { const key = personInAddress(), page = infoInAddress(); if (!key && !page) openedHere.current = false; setPersonKey(key); setInfo(page); };
     window.addEventListener('popstate', look); window.addEventListener('hashchange', look);
     return () => { window.removeEventListener('popstate', look); window.removeEventListener('hashchange', look); };
-  }, []);
-  const openPerson = (person) => { openedHere.current = true; window.location.hash = `profile-${person.key}`; };
-  const openInfo = (page) => { openedHere.current = true; window.location.hash = page; };
-  const closePerson = () => { // closes an info page too
-
-    if (openedHere.current) { window.history.back(); return; }
+  }, [look]);
+  // `onTop` marks pages opened from inside the site. Someone who came by a shared link has nothing here to go back to.
+  const openOnTop = (address) => { window.history.pushState({ onTop: true }, '', `#${address}`); look(); };
+  const openPerson = (person) => openOnTop(`profile-${person.key}`);
+  const openJob = (job) => openOnTop(`job/${job.jobId || job.id}`);
+  const openInfo = (page) => openOnTop(page);
+  const closePerson = () => { // closes a job or an info page too
+    if (window.history.state?.onTop) { window.history.back(); return; }
     window.history.replaceState(null, '', window.location.pathname);
-    setPersonKey(null); setInfo(null);
+    look();
   };
   const openTab = (tab) => { setFreshJob(null); place.open(tab); };
 
@@ -230,6 +238,7 @@ export default function App() {
   const allCreators = [...everyone.filter((p) => !p.isCreator), ...SAMPLES];
   const person = personKey && [...everyone, ...SAMPLES].find((p) => p.key === personKey);
   const allJobs = [...dbJobs, ...LIVE_GIGS];
+  const job = jobKey && allJobs.find((j) => String(j.jobId || j.id) === jobKey);
 
   const openJoin = (role, notice = '') => {
     if (currentUser && role !== 'Login') { setProfileModal({}); return; } // already a member: open their profile
@@ -265,6 +274,7 @@ export default function App() {
         bookings={currentUser ? dbInquiries : []}
         profile={profile}
         onEditProfile={() => setProfileModal({})}
+        onJob={openJob}
         onEditJob={setEditJob}
         onDeleteJob={deleteJob}
         onNews={loadInquiries}
@@ -305,7 +315,23 @@ export default function App() {
           onMessage={(id) => { closePerson(); setChatId(id); }}
           onEdit={() => setProfileModal({})}
           onApply={applyFor}
+          onJob={openJob}
           onSaved={(saved) => { setProfile(saved); fetchProfiles(); }}
+        />
+      )}
+
+      {job && (
+        <JobPage
+          key={`job-${jobKey}`}
+          job={job}
+          person={people[job.userId]}
+          isMine={Boolean(currentUser) && job.userId === currentUser.id}
+          answers={dbInquiries.filter((b) => job.jobId && b.gig_id === job.jobId).length}
+          onClose={closePerson}
+          onPerson={openPerson}
+          onApply={applyFor}
+          onEdit={setEditJob}
+          onAnswers={() => { openTab('bookings'); look(); }}
         />
       )}
 
@@ -322,7 +348,7 @@ export default function App() {
 
       {(postJobOpen || editJob) && currentUser && (
         <PostJobModal
-          key={editJob?.jobId || 'new'}
+          key={`edit-${editJob?.jobId || 'new'}`}
           job={editJob}
           userId={currentUser.id}
           isOpen
@@ -330,6 +356,7 @@ export default function App() {
           onClose={() => { setPostJobOpen(false); setEditJob(null); }}
           onJobPosted={async (id) => {
             await fetchJobs();
+            if (jobInAddress()) return; // edited from the job's own page: stay there
             place.open('jobs');
             setFreshJob({ id, edited: Boolean(editJob), at: Date.now() });
           }}

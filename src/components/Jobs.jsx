@@ -40,18 +40,19 @@ function Manage({ job, answers, onEdit, onDelete }) {
   );
 }
 
-function Job({ job, me, person, fresh, answers, onPerson, onApply, onOpen, onEdit, onDelete }) {
+function Job({ job, me, person, fresh, answers, onJob, onPerson, onApply, onOpen, onEdit, onDelete }) {
   const date = when(job.shootDate), mine = job.userId && job.userId === me, closed = isClosed(job);
   return (
     <article id={job.id} data-closed={(closed && !mine) || undefined} data-fresh={fresh ? true : undefined}>
-      <div className="job-pic">
+      <div className="job-pic" onClick={() => onJob(job)}>
         <Photo src={job.coverUrl || `/crafts/${kindOf(job.tag)[1]}.webp`} width={640} />
         <span data-soon={date.soon || undefined}>{date.label}</span>
       </div>
       <div className="job-info">
         {fresh && <p role="status" className="job-live">{fresh.edited ? t('Your changes are live.') : t('Your job is live. Freelancers can apply now.')}</p>}
         <p className="job-kind">{t(job.tag)}{!job.jobId && <em>{t('Sample')}</em>}</p>
-        <h3>{job.jobId ? job.title : t(job.title)}</h3>
+        <h3><button type="button" className="job-open" onClick={() => onJob(job)}>{job.jobId ? job.title : t(job.title)}</button></h3>
+        {job.description && <p className="job-text">{job.jobId ? job.description : t(job.description)}</p>}
         <p>{person ? <button type="button" className="name" onClick={() => onPerson(person)}>{cleanName(job.creator?.trim())}</button> : cleanName(job.creator?.trim())}{posted(job.createdAt)}</p>
         <footer>
           <strong>{money(job.budget)}</strong>
@@ -66,7 +67,7 @@ function Job({ job, me, person, fresh, answers, onPerson, onApply, onOpen, onEdi
 }
 
 // `fresh` is the job this person just posted or changed: the page goes straight to it. `few` shows only the first ones, for Home.
-export default function Jobs({ few, searched, jobs, me, people, fresh, bookings, onPerson, onApply, onOpen, onEdit, onDelete }) {
+export default function Jobs({ few, onJob, searched, jobs, me, people, fresh, bookings, onPerson, onApply, onOpen, onEdit, onDelete }) {
   const [kind, setKind] = useState('All');
   const [showClosed, setShowClosed] = useState(false);
   useEffect(() => { if (fresh) document.getElementById(`job-${fresh.id}`)?.scrollIntoView({ block: 'center', behavior: 'instant' }); }, [fresh]);
@@ -76,7 +77,7 @@ export default function Jobs({ few, searched, jobs, me, people, fresh, bookings,
   const matching = jobs.filter((j) => current === 'All' || kindOf(j.tag)[0] === current);
   const hidden = matching.filter((j) => isClosed(j) && !(me && j.userId === me));
   const list = [...matching.filter((j) => !hidden.includes(j)), ...(showClosed ? hidden : [])];
-  const card = (j) => <Job key={j.id} job={j} me={me} person={people[j.userId]} fresh={fresh?.id === j.jobId ? fresh : null} onPerson={onPerson} answers={bookings.filter((b) => j.jobId && b.gig_id === j.jobId).length} onApply={onApply} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete} />;
+  const card = (j) => <Job key={j.id} job={j} me={me} person={people[j.userId]} fresh={fresh?.id === j.jobId ? fresh : null} onJob={onJob} onPerson={onPerson} answers={bookings.filter((b) => j.jobId && b.gig_id === j.jobId).length} onApply={onApply} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete} />;
   if (few) return <div className="board few">{list.slice(0, few).map(card)}</div>;
   return (
     <>

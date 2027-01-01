@@ -5,6 +5,7 @@ import { t } from '../lib/lang';
 import { money, longDay, PROFILE_COLUMNS, today } from '../lib/profile';
 import { MAX_WORKS, videoLink, workOf } from '../lib/works';
 import { kindOf } from '../lib/kinds';
+import { shareLink } from '../lib/links';
 import { useScreen } from '../lib/screen';
 import Face from './Face';
 import Stars from './Stars';
@@ -37,7 +38,7 @@ function Viewer({ works, at, name, onMove, onClose, onRemove }) {
 }
 
 // Someone's own page: who they are, all their work, and the jobs they have open.
-export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClose, onHire, onMessage, onEdit, onApply, onSaved }) {
+export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClose, onHire, onMessage, onEdit, onApply, onJob, onSaved }) {
   const [viewing, setViewing] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -86,11 +87,7 @@ export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClo
     try { await change((now) => now.filter((u) => u !== url)); } catch (err) { setError(err.message); }
     setViewing(null);
   };
-  const share = async () => {
-    const url = `${window.location.origin}/#profile-${person.key}`;
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: t('{name} on Creators Ghar', { name: person.name }), url }).catch(() => {}); return; }
-    try { await navigator.clipboard.writeText(url); setShared('Link copied'); } catch { setShared(url); }
-  };
+  const share = async () => setShared(await shareLink(t('{name} on Creators Ghar', { name: person.name }), `profile-${person.key}`));
 
   return (
     <div className="page" role="dialog" aria-modal="true" aria-labelledby="page-name">
@@ -114,8 +111,8 @@ export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClo
         {shared && shared !== 'Link copied' && <p className="page-note">{t('Copy this link: {link}', { link: shared })}</p>}
         {!person.userId && <p className="page-note">{person.isDbProfile ? t('Not linked to an account yet, so they can’t be booked.') : t('You can look around, but samples can’t be booked.')}</p>}
         {!person.isCreator && person.rate && <p className="page-rate"><span>{t('Starting rate')}</span><strong>{money(person.rate)}</strong></p>}
-        {person.bio && <p className="page-bio">{t(person.bio)}</p>}
-        {person.skills?.length > 0 && <p className="page-note">{t('Good with {skills}.', { skills: person.skills.join(', ') })}</p>}
+        {person.bio ? <p className="page-bio">{person.isDbProfile ? person.bio : t(person.bio)}</p> : isMe && <p className="page-note page-ask">{t('People hire who they know something about. Say what you do and what you are good at.')} <button type="button" className="btn small" onClick={onEdit}>{t('Write about yourself')}</button></p>}
+        {person.skills?.length > 0 && <ul className="page-skills" aria-label={t('Skills')}>{person.skills.map((s) => <li key={s}>{s}</li>)}</ul>}
 
         <section aria-label={t('Work')}>
           <div className="page-head">
@@ -139,7 +136,7 @@ export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClo
           <section aria-label={t('Open jobs')}>
             <div className="page-head"><h3>{t('Open jobs')}{open.length > 0 && <em>{open.length}</em>}</h3></div>
             {open.length ? <ul className="page-jobs">{open.map((j) => (
-              <li key={j.id}><div><b>{j.title}</b><span>{t(j.tag)}, {j.shootDate ? longDay(j.shootDate) : t('flexible date')}</span></div><strong>{money(j.budget)}</strong>{!isMe && <button type="button" className="btn small" onClick={() => onApply(j)}>{t('Apply')}</button>}</li>
+              <li key={j.id}><div><b><button type="button" className="job-open" onClick={() => onJob(j)}>{j.title}</button></b><span>{t(j.tag)}, {j.shootDate ? longDay(j.shootDate) : t('flexible date')}</span></div><strong>{money(j.budget)}</strong>{!isMe && <button type="button" className="btn small" onClick={() => onApply(j)}>{t('Apply')}</button>}</li>
             ))}</ul> : <p className="page-empty">{t('No open jobs right now.')}</p>}
           </section>
         )}
