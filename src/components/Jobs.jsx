@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { KINDS, kindOf } from '../lib/kinds';
+import { priceOf } from '../lib/filters';
 import { showDate, t } from '../lib/lang';
 import { cleanName, money } from '../lib/profile';
+import Filters from './Filters';
 import Photo from './Photo';
 
+const PAYS = [1000, 3000, 5000, 10000];
 const DAY = 86400000;
 const midnight = () => new Date().setHours(0, 0, 0, 0);
 
@@ -69,20 +72,22 @@ function Job({ job, me, person, fresh, answers, onJob, onPerson, onApply, onOpen
 // `fresh` is the job this person just posted or changed: the page goes straight to it. `few` shows only the first ones, for Home.
 export default function Jobs({ few, onJob, searched, jobs, me, people, fresh, bookings, onPerson, onApply, onOpen, onEdit, onDelete }) {
   const [kind, setKind] = useState('All');
+  const [pays, setPays] = useState(0); // the least they want to earn
   const [showClosed, setShowClosed] = useState(false);
   useEffect(() => { if (fresh) document.getElementById(`job-${fresh.id}`)?.scrollIntoView({ block: 'center', behavior: 'instant' }); }, [fresh]);
   const kinds = KINDS.filter((k) => jobs.some((j) => kindOf(j.tag) === k)).map(([name]) => name);
   const current = kinds.includes(kind) ? kind : 'All';
   // Open jobs first, then the samples. Closed ones stay out of the way until asked for.
-  const matching = jobs.filter((j) => current === 'All' || kindOf(j.tag)[0] === current);
+  const matching = jobs.filter((j) => (current === 'All' || kindOf(j.tag)[0] === current) && (!pays || (priceOf(j.budget)?.high ?? pays) >= pays));
   const hidden = matching.filter((j) => isClosed(j) && !(me && j.userId === me));
   const list = [...matching.filter((j) => !hidden.includes(j)), ...(showClosed ? hidden : [])];
   const card = (j) => <Job key={j.id} job={j} me={me} person={people[j.userId]} fresh={fresh?.id === j.jobId ? fresh : null} onJob={onJob} onPerson={onPerson} answers={bookings.filter((b) => j.jobId && b.gig_id === j.jobId).length} onApply={onApply} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete} />;
   if (few) return <div className="board few">{list.slice(0, few).map(card)}</div>;
   return (
     <>
+      <Filters onClear={() => setPays(0)} picks={[{ label: t('Budget (NPR)'), any: t('Any budget'), value: pays || '', options: PAYS.map((n) => [n, t('{price} or more', { price: n.toLocaleString('en-US') })]), onPick: (n) => setPays(Number(n)) }]} />
       {kinds.length > 1 && <div className="kinds" role="group" aria-label={t('Kind of work')}>{['All', ...kinds].map((k) => <button key={k} type="button" aria-pressed={current === k} onClick={() => setKind(k)}>{t(k)}</button>)}</div>}
-      {!list.length && <p className="empty">{searched ? t('No open jobs fit “{words}” yet.', { words: searched }) : t('No open jobs here yet. Post the first one.')}</p>}
+      {!list.length && <p className="empty">{pays ? t('No open jobs pay that much yet.') : searched ? t('No open jobs fit “{words}” yet.', { words: searched }) : t('No open jobs here yet. Post the first one.')}</p>}
       <div className="board">{list.map(card)}</div>
       {hidden.length > 0 && <button type="button" className="link show-closed" onClick={() => setShowClosed(!showClosed)}>{showClosed ? t('Hide closed jobs') : t('Show closed jobs ({n})', { n: hidden.length })}</button>}
     </>

@@ -50,6 +50,7 @@ export default function App() {
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [everyone, setEveryone] = useState([]);
   const [dbJobs, setDbJobs] = useState([]);
+  const [loaded, setLoaded] = useState(false); // people and jobs have been asked for once
   const [dbInquiries, setDbInquiries] = useState([]);
   const [unseen, setUnseen] = useState([]);
   const [chatId, setChatId] = useState(null);
@@ -164,7 +165,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    const first = setTimeout(() => { fetchProfiles(); fetchJobs(); fetchStars(); });
+    const first = setTimeout(() => { Promise.allSettled([fetchProfiles(), fetchJobs()]).then(() => setLoaded(true)); fetchStars(); });
     return () => clearTimeout(first);
   }, [fetchProfiles, fetchStars]);
 
@@ -282,6 +283,7 @@ export default function App() {
         unseen={unseen}
         onChat={setChatId}
         place={place}
+        covered={Boolean(person || job || info || (!loaded && (personKey || jobKey)))}
         onOpen={openTab}
         onStatus={updateBookingStatus}
         onApply={applyFor}

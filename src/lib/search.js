@@ -1,4 +1,5 @@
 import { inCraft, wordsOf } from './crafts';
+import { cityOf } from './filters';
 import { t } from './lang';
 
 // What people type, and the crafts they mean (numbers from crafts.js). English, Nepali and Roman Nepali.
@@ -29,7 +30,7 @@ function finder(query) {
 }
 export function findPeople(people, query) {
   const fits = finder(query);
-  return people.filter((p) => fits([p.name, wordsOf(p), t(p.role), p.location, t(p.location), p.isDbProfile ? p.bio : ''].join(' '), wordsOf(p)));
+  return people.filter((p) => fits([p.name, wordsOf(p), t(p.role), p.location, cityOf(p.location), t(cityOf(p.location)), p.isDbProfile ? p.bio : ''].join(' '), wordsOf(p)));
 }
 export function findJobs(jobs, query) {
   const fits = finder(query);

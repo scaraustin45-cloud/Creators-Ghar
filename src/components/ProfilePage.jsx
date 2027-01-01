@@ -7,7 +7,9 @@ import { MAX_WORKS, videoLink, workOf } from '../lib/works';
 import { kindOf } from '../lib/kinds';
 import { shareLink } from '../lib/links';
 import { useScreen } from '../lib/screen';
+import { onPhone } from '../lib/place';
 import Face from './Face';
+import Photo from './Photo';
 import Stars from './Stars';
 import './ProfilePage.css';
 
@@ -23,7 +25,7 @@ function Viewer({ works, at, name, onMove, onClose, onRemove }) {
     <div className="viewer" role="dialog" aria-modal="true" aria-label={t('Work {n} of {all} by {name}', { n: at + 1, all: works.length, name })} onKeyDown={onKey} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {work.video
         ? <iframe key={work.url} data-tall={work.tall || undefined} src={`https://www.youtube-nocookie.com/embed/${work.video}`} title={t('Video by {name}', { name })} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen />
-        : <img key={work.url} src={work.url} alt={t('Work {n} by {name}', { n: at + 1, name })} />}
+        : <Photo key={work.url} src={work.url} width={onPhone() ? 1200 : undefined} alt={t('Work {n} by {name}', { n: at + 1, name })} />}
       {works.length > 1 && <><button type="button" className="viewer-move" aria-label={t('Previous work')} onClick={() => move(-1)}>‹</button><button type="button" className="viewer-move" aria-label={t('Next work')} onClick={() => move(1)}>›</button></>}
       <button type="button" className="round-close" autoFocus aria-label={t('Close this work')} onClick={onClose}>✕</button>
       <p>
@@ -91,7 +93,7 @@ export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClo
 
   return (
     <div className="page" role="dialog" aria-modal="true" aria-labelledby="page-name">
-      <div className="page-cover" aria-hidden="true"><img src={cover.thumb} alt="" data-video={cover.video ? true : undefined} /></div>
+      <div className="page-cover" aria-hidden="true"><Photo src={cover.thumb} width={1200} data-video={cover.video ? true : undefined} /></div>
       <button type="button" className="round-close" autoFocus aria-label={t('Close profile')} onClick={onClose}>✕</button>
       <div className="page-in">
         <header>
@@ -127,7 +129,7 @@ export default function ProfilePage({ person, rated, isMe, jobs, chatWith, onClo
           {error && <p role="alert" className="page-error">{t(error)}</p>}
           {works.length > 0 ? (
             <ul className="page-works">{works.map((w, i) => (
-              <li key={`${w.url}-${i}`}><button type="button" aria-label={t(w.video ? 'Open video {n}' : 'Open photo {n}', { n: i + 1 })} onClick={() => setViewing(i)}><img src={w.thumb} alt="" loading="lazy" decoding="async" data-video={w.video ? true : undefined} />{w.video && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>}</button></li>
+              <li key={`${w.url}-${i}`}><button type="button" aria-label={t(w.video ? 'Open video {n}' : 'Open photo {n}', { n: i + 1 })} onClick={() => setViewing(i)}><Photo src={w.thumb} width={640} data-video={w.video ? true : undefined} />{w.video && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>}</button></li>
             ))}</ul>
           ) : <p className="page-empty">{isMe ? t('Nothing here yet. Add your best photos, designs or videos so people can see what you do.') : t('{name} has not added any work yet.', { name: person.name })}</p>}
         </section>

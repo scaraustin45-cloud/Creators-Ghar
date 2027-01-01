@@ -5,6 +5,7 @@ import { useScreen } from '../lib/screen';
 import { t } from '../lib/lang';
 import { workOf } from '../lib/works';
 import { addSkills } from '../data/skills';
+import Photo from './Photo';
 import SkillPicker from './SkillPicker';
 import { PROFILE_COLUMNS, ROLES } from '../lib/profile';
 
@@ -69,7 +70,7 @@ export default function ProfileModal({ user, profile, intro, onClose, onSaved })
           <Field label={profile?.avatar_url ? t('Change profile photo') : t('Profile photo')}><input type="file" accept="image/*" onChange={(e) => setAvatar(e.target.files?.[0] || null)} className={FILE} /></Field>
           <Field label={t('Add work samples')}><input type="file" accept="image/*" multiple onChange={(e) => setPhotos([...e.target.files])} className={FILE} /></Field>
           {kept.length > 0 && <div className="flex flex-wrap gap-2">{kept.map((url, i) => (
-            <span key={url} className="relative"><img src={workOf(url).thumb} alt={t('Work sample {n}', { n: i + 1 })} className="h-16 w-16 rounded-xl border border-stone-200 object-cover" />
+            <span key={url} className="relative"><Photo src={workOf(url).thumb} width={256} alt={t('Work sample {n}', { n: i + 1 })} className="h-16 w-16 rounded-xl border border-stone-200 object-cover" />
               <button type="button" aria-label={t('Remove work sample {n}', { n: i + 1 })} onClick={() => setKept(kept.filter((u) => u !== url))} className="absolute -right-1.5 -top-1.5 h-7 w-7 rounded-full border border-stone-300 bg-white text-xs text-slate-700">✕</button></span>
           ))}</div>}
           {error && <p role="alert" className="text-xs font-semibold text-red-600">{t(error)}</p>}

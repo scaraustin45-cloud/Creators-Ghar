@@ -15,7 +15,9 @@ import Dock from './Dock';
 import SearchBox from './SearchBox';
 import { CRAFTS, inCraft, wordsOf } from '../lib/crafts';
 import { addressOf } from '../lib/place';
+import { cityOf, priceOf, splitPrice } from '../lib/filters';
 import { findJobs, findPeople } from '../lib/search';
+import Filters from './Filters';
 import { CursorFX, Fly, Split, useFlyIn } from './Effects';
 
 const HEADS = {
@@ -23,6 +25,7 @@ const HEADS = {
   jobs: ['Find work', 'Open jobs from creators. Apply to the ones that fit you.'],
   bookings: ['My dashboard', 'Your profile, your offers and the work in progress.'],
 };
+const LIMITS = [1000, 2500, 5000, 10000];
 const HOW = [
   ['For creators', 'I want to hire', ['Create an account', 'Post a job, or pick a freelancer', 'Agree on the price and date in chat', 'Get the work and give stars']],
   ['For freelancers', 'I want work', ['Create your profile and add your work', 'Apply for jobs you like', 'Agree on the price and date in chat', 'Deliver, and the creator pays you']],
@@ -31,22 +34,36 @@ const HOW = [
 // Real people come before samples, and people who show a photo and their work come first.
 const worth = (p, stars) => (p.isDbProfile ? 8 : 0) + (p.avatarUrl ? 3 : 0) + (p.portfolioUrls?.length ? 3 : 0) + (stars[p.userId] ? 1 : 0);
 
-export default function Home({ user, people, stars, emails, onInfo, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onJob, onEditJob, onDeleteJob, onNews, unseen, onChat, place, onOpen, onStatus, onApply }) {
+export default function Home({ user, people, stars, emails, onInfo, freshJob, onPerson, onLogout, onJoin, onPostJob, youtube, creators, jobs, bookings, profile, onEditProfile, onJob, onEditJob, onDeleteJob, onNews, unseen, onChat, place, covered, onOpen, onStatus, onApply }) {
   useFlyIn();
   const { tab, home, goHome } = place;
   const [craft, setCraft] = useState(null);
   const [words, setWords] = useState(''); // what they searched for
+  const [city, setCity] = useState('');
+  const [under, setUnder] = useState(0); // the most they want to pay
+  const [unpriced, setUnpriced] = useState(false); // also show people who wrote no price
   const [side, setSide] = useState(0); // which half of "How it works" a phone shows
   const walk = useRef(null);
   const found = findPeople(creators, words), fitting = findJobs(jobs, words), jobsFound = freshJob ? jobs.filter((j) => fitting.includes(j) || j.jobId === freshJob.id) : fitting; // a job they just posted always shows
-  const having = (i) => found.filter((c) => inCraft(i, wordsOf(c)));
-  const talent = craft === null ? found : having(craft);
+  const cities = [...new Set(creators.map((c) => cityOf(c.location)).filter(Boolean))].sort();
+  const near = found.filter((c) => !city || cityOf(c.location) === city), fitsPrice = (c) => !under || priceOf(c.rate)?.low <= under;
+  const noPrice = (c) => under > 0 && !priceOf(c.rate);
+  const having = (i) => near.filter((c) => (fitsPrice(c) || noPrice(c)) && inCraft(i, wordsOf(c)));
+  const skilled = craft === null ? near : near.filter((c) => inCraft(craft, wordsOf(c)));
+  const silent = skilled.filter(noPrice), talent = [...skilled.filter(fitsPrice), ...(unpriced ? silent : [])];
+  const clear = () => { setCity(''); setUnder(0); setUnpriced(false); };
   const best = [...creators].sort((a, b) => worth(b, stars) - worth(a, stars)).slice(0, 4);
 
-  const go = (next) => { setWords(''); onOpen(next); };
+  const go = (next) => { setWords(''); clear(); onOpen(next); };
   const pickCraft = (i) => { setCraft(i); go('freelancers'); };
   // Shows people first; a search that only fits jobs goes to the jobs.
-  const search = (next) => { setWords(next); setCraft(null); if (home) onOpen(!findPeople(creators, next).length && findJobs(jobs, next).length ? 'jobs' : 'freelancers'); };
+  const search = (typed) => {
+    const { words: next, under: limit } = splitPrice(typed);
+    setWords(next); setCraft(null);
+    if (home) clear();
+    if (limit) { setUnder(limit); setUnpriced(false); }
+    if (home) onOpen(!findPeople(creators, next).length && findJobs(jobs, next).length && !limit ? 'jobs' : 'freelancers');
+  };
   const toHow = () => { if (!home) goHome(); setTimeout(() => document.getElementById('how').scrollIntoView(), home ? 0 : 150); };
   const link = (next, label) => <a href={addressOf(next)} aria-current={!home && tab === next ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(next); }}>{t(label)}</a>;
   const [title, line] = HEADS[tab];
@@ -65,7 +82,7 @@ export default function Home({ user, people, stars, emails, onInfo, freshJob, on
       </header>
 
       <main data-screen={home ? 'home' : 'market'}>
-        <HouseWalk ref={walk} names={CRAFTS.map(([name]) => t(name))} people={best} onPick={pickCraft} onOpen={go} onPerson={onPerson} onPost={onPostJob}>
+        <HouseWalk ref={walk} shown={home && !covered} names={CRAFTS.map(([name]) => t(name))} people={best} onPick={pickCraft} onOpen={go} onPerson={onPerson} onPost={onPostJob}>
           <h1 aria-label={t('Hire Nepal’s creative people, or get hired.')}><Split text={t('Hire Nepal’s creative people, or get hired.')} /></h1>
           <p className="on-wide">{t('Creators Ghar is where YouTubers and brands find video editors, designers, camera people and writers.')}</p>
           <SearchBox key={home} onSearch={search} />
@@ -101,15 +118,22 @@ export default function Home({ user, people, stars, emails, onInfo, freshJob, on
             {tab === 'jobs' && <button className="btn small" onClick={onPostJob}>{t('Post a job')}</button>}
           </div>
           {tab !== 'bookings' && <SearchBox key={words} value={words} onSearch={search} />}
+          {tab === 'freelancers' && <Filters onClear={clear} found={talent.length === 1 ? t('1 person fits.') : talent.length > 1 && t('{n} people fit.', { n: talent.length })} picks={[
+            { label: t('City'), any: t('All cities'), value: city, options: cities.map((c) => [c, t(c)]), onPick: setCity },
+            { label: t('Price (NPR)'), any: t('Any price'), value: under || '', options: [...new Set([...LIMITS, ...(under ? [under] : [])])].sort((a, b) => a - b).map((n) => [n, t('Up to {price}', { price: n.toLocaleString('en-US') })]), onPick: (n) => { setUnder(Number(n)); setUnpriced(false); } },
+          ]} />}
           {words && tab === 'freelancers' && jobsFound.length > 0 && <p className="also">{t('{n} jobs fit this search too.', { n: jobsFound.length })} <button type="button" className="link" onClick={() => onOpen('jobs')}>{t('See the jobs')}</button></p>}
           {words && tab === 'jobs' && found.length > 0 && <p className="also">{t('{n} people fit this search too.', { n: found.length })} <button type="button" className="link" onClick={() => onOpen('freelancers')}>{t('See the people')}</button></p>}
 
           {tab === 'freelancers' && (<>
             {found.length > 0 && <div className="kinds" role="group" aria-label={t('Skill')}><button type="button" aria-pressed={craft === null} onClick={() => setCraft(null)}>{t('Everyone')}</button>{CRAFTS.map(([name], i) => (craft === i || having(i).length > 0) && <button key={name} type="button" aria-pressed={craft === i} onClick={() => setCraft(i)}>{t(name)}</button>)}</div>}
-            {!talent.length && (words
+            {!talent.length && (city || under > 0
+              ? <div className="nobody"><p>{t('Nobody fits all of this yet. Try fewer filters, or post it as a job and let freelancers come to you.')}</p><div className="row"><button type="button" className="btn small" onClick={() => { clear(); setCraft(null); }}>{t('Clear filters')}</button><button type="button" className="btn ghost small" onClick={onPostJob}>{t('Post a job')}</button></div></div>
+              : words
               ? <div className="nobody"><p>{t('Nobody fits “{words}” yet. Post it as a job and let freelancers come to you.', { words })}</p><div className="row"><button type="button" className="btn small" onClick={onPostJob}>{t('Post a job')}</button><button type="button" className="btn ghost small" onClick={() => search('')}>{t('See everyone')}</button></div></div>
               : <p className="empty">{t('No one is listed in this craft yet.')} <button className="link" onClick={() => onJoin('Freelancer')}>{t('Create the first profile')}</button></p>)}
             <Talent people={talent} stars={stars} onView={onPerson} />
+            {silent.length > 0 && <button type="button" className="link show-closed" onClick={() => setUnpriced(!unpriced)}>{unpriced ? t('Hide people without a price') : t('Show people without a price ({n})', { n: silent.length })}</button>}
           </>)}
 
           {tab === 'jobs' && <Jobs key={freshJob?.at} onJob={onJob} jobs={jobsFound} searched={words} me={user?.id} people={people} fresh={freshJob} onPerson={onPerson} bookings={bookings} onApply={onApply} onOpen={() => go('bookings')} onEdit={onEditJob} onDelete={onDeleteJob} />}

@@ -9,7 +9,8 @@ import './HouseWalk.css';
 
 let engine = null;
 const loadEngine = () => (engine ??= import('../house/engine'));
-if (startKind === '3d') loadEngine().catch(() => {}); // fetched alongside the page, not after it
+// Fetched alongside the page, not after it. Someone who opens a link to a job or a profile does not pay for the house.
+if (startKind === '3d' && /^(#house)?$/.test(window.location.hash)) loadEngine().catch(() => {});
 
 // The same tour as pictures, for devices that cannot draw the 3D house.
 const PICTURES = ['camera', 'video', 'thumbnail', 'graphic'];
@@ -21,7 +22,7 @@ const inAddress = () => window.location.hash === '#house'; // so the phone's bac
 const Door = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M6 21V4h12v17" /><path className="door-leaf" d="M6 4h12v17H6zM15 12.500v1" /></svg>;
 
 // The house at night with the headline over it. "Step inside" opens the tour on the full screen.
-export default function HouseWalk({ names, people, onPick, onOpen, onPerson, onPost, children, ref }) {
+export default function HouseWalk({ shown, names, people, onPick, onOpen, onPerson, onPost, children, ref }) {
   const section = useRef(null), stage = useRef(null), house = useRef(null), after = useRef(null), opener = useRef(null), now = useRef(0);
   const [kind, setKind] = useState(startKind); // '3d' or 'pictures'
   const [state, setState] = useState(startKind === '3d' ? 'loading' : 'ready');
@@ -31,6 +32,8 @@ export default function HouseWalk({ names, people, onPick, onOpen, onPerson, onP
   const [waiting, setWaiting] = useState(false);
   const [underBar, setUnderBar] = useState(true); // the top bar is see-through only over the house
   const touring = step > 0;
+  const [wanted, setWanted] = useState(shown); // true once the house has been on the screen
+  if (!wanted && (shown || touring)) setWanted(true);
   const stop = kind === 'pictures' ? step - 1 : arrived;
 
   useEffect(() => {
@@ -85,7 +88,7 @@ export default function HouseWalk({ names, people, onPick, onOpen, onPerson, onP
   // ---------- the 3D house ----------
   // Swaps it for pictures in place. `forGood` remembers that for the next visit.
   const settle = useCallback((forGood) => { tooSlow(forGood); setWaiting(false); setKind('pictures'); setState('ready'); }, []);
-  const loading = kind === '3d' && (state === 'loading' || waiting);
+  const loading = wanted && kind === '3d' && (state === 'loading' || waiting);
   useEffect(() => {
     if (!loading) return undefined;
     const late = setTimeout(() => { if (!document.hidden && !chosenByHand()) settle(false); }, PATIENCE);
@@ -93,7 +96,7 @@ export default function HouseWalk({ names, people, onPick, onOpen, onPerson, onP
   }, [loading, settle]);
 
   useEffect(() => {
-    if (kind !== '3d') return undefined;
+    if (kind !== '3d' || !wanted) return undefined;
     const el = stage.current, canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     el.prepend(canvas);
@@ -113,7 +116,7 @@ export default function HouseWalk({ names, people, onPick, onOpen, onPerson, onP
       .catch((error) => { console.error('3D house unavailable:', error); if (!gone) settle(false); });
     const sized = new ResizeObserver(measure); sized.observe(copy); sized.observe(el);
     return () => { gone = true; sized.disconnect(); house.current?.dispose(); house.current = null; canvas.remove(); };
-  }, [kind, settle]);
+  }, [kind, wanted, settle]);
 
   useEffect(() => {
     if (state !== 'ready' || !house.current) return;
